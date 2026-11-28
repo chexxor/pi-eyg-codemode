@@ -4,7 +4,7 @@ type: runbook
 owner: delegate
 status: current
 verified_at: 2026-11-28
-verify: "grep -q 'gap.surface-rows-name-no-argument' docs/world/runbooks/runbook.persona-issue-triage.md && grep -q 'gap.unchecked-effect-ask-costs-the-cap' docs/world/runbooks/runbook.persona-issue-triage.md && grep -q 'gap.eval-mode-answers-no-value' docs/world/runbooks/runbook.persona-issue-triage.md && grep -q 'gap.duplication-literals-in-prose' docs/world/runbooks/runbook.persona-issue-triage.md && grep -qF '32 calls' notes/pi-codemode-new-user-persona.md && grep -qF '| calls total | 32 | 38 |' notes/pi-codemode-persona-delta.md && grep -qF '19 parse refusals' notes/pi-codemode-persona-delta.md && grep -qF 'unhandled effect' bin/agent/invented-effect-probe.mjs"
+verify: "grep -q 'gap.surface-rows-name-no-argument' docs/world/runbooks/runbook.persona-issue-triage.md && grep -q 'gap.unchecked-effect-ask-costs-the-cap' docs/world/runbooks/runbook.persona-issue-triage.md && grep -q 'gap.eval-mode-answers-no-value' docs/world/runbooks/runbook.persona-issue-triage.md && grep -q 'gap.duplication-literals-in-prose' docs/world/runbooks/runbook.persona-issue-triage.md && grep -qF '32 calls' notes/pi-codemode-new-user-persona.md && grep -qF '| calls total | 32 | 38 |' notes/pi-codemode-persona-delta.md && grep -qF '19 parse refusals' notes/pi-codemode-persona-delta.md && grep -qF '| maintainer | 2026-11-28, after | 21 | 6 (29%) | 9 (43%) | 2 (9%) | 1 (5%) | 0 |' notes/pi-codemode-persona-delta.md && grep -qF 'unhandled effect' bin/agent/invented-effect-probe.mjs"
 confidence: high
 sources: [notes/pi-codemode-new-user-persona.md, notes/pi-codemode-persona-delta.md, personas/2026-11-26-todo-mari/persona.md, personas/2026-11-27-maintainer/persona.md, docs/world/entities/gap.eval-mode-answers-no-value.md, docs/world/entities/gap.unchecked-effect-ask-costs-the-cap.md, docs/world/entities/gap.surface-rows-name-no-argument.md, docs/world/entities/gap.duplication-literals-in-prose.md, docs/world/runbooks/runbook.next-milestone.md]
 supersedes: null
@@ -37,14 +37,16 @@ package can only add a row next to it. A read of `guides/eyg-surface.tsv` from a
 the project alone is refused; whether the refusal's own text names `action: reference` as the
 reachable route is unchecked here, so it stays a question rather than a row.
 
-**The two passes that ended the work.** Both ran after the fixes, each in a fresh one-shot session,
-each tallied from its own transcript by `bin/agent/persona-run.mjs`: the to-do persona again, and the
+**The passes that ended the work.** Four fresh one-shot sessions, each tallied from its own transcript
+by `bin/agent/persona-run.mjs`: the to-do persona before the fixes and again after them, and the
 maintainer persona in `personas/2026-11-27-maintainer/persona.md` - read a file in slices, change one
-function in place, rename across two files, never write an app fresh. The numbers, what dropped and
-what did not, are in `notes/pi-codemode-persona-delta.md`; read that note before adding a row here.
-The parse refusals went up in the second to-do pass, 2 to 5, and the maintainer pass spent 19 of its
-53 calls on syntax: neither is a hole the fixes made, it is the syntax the model already knows and a
-reference it read without reading it as syntax.
+function in place, rename across two files, never write an app fresh - twice. Every pass after the
+first was cut by the harness cap rather than settling, so the comparison is the share of calls, not
+the count. The numbers are in `notes/pi-codemode-persona-delta.md`; read that note before adding a
+row here. What stopped happening: the 30 s wall, the eval call that prints nothing, the invented
+builtin, the refusal that reads as a crash. What is left is syntax - parse refusals are the largest
+bucket in every pass after the first, and the shapes missed are the function literal, `match`, and
+`None({})` written as `null`.
 
 The maintainer pass leaves three rows for the next goal:
 
@@ -53,6 +55,7 @@ The maintainer pass leaves three rows for the next goal:
 | `docs/world/entities/gap.language-skill-home-undecided.md` | 12 calls to find the shape of a function literal, after call 8 printed that shape in the signature column | decide where the syntax prose lives: a persona session that declares only this package has no syntax guide it can reach |
 | a parse refusal pastes the runner's error and adds nothing of its own (`refuseToRun` at `extensions/eyg-codemode.ts:1192`), where a type mismatch and an invented builtin each name `action: reference` | one round trip per syntax guess | give the parse refusal the pointer the other refusals carry |
 | no effect changes a few lines of a file, and nothing in `guides/` says so in those words | a maintainer's whole workflow becomes read-then-rewrite | write the recipe in `guides/`, or park it as a language gap with its own record |
+| a settled pass writes `libraries: ["search"]` as the first line of the program, so the tool's parameter lands in the source and the call dies in the parser | one call per parameter a session has never typed | `guides/tool-reference.md` and the skill state where `libraries` is passed, not only what it binds |
 
 ## Not this
 

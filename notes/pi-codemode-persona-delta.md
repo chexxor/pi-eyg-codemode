@@ -21,9 +21,9 @@ machine.
 
 ## The todo persona, before and after
 
-Same persona file, same model, same scratch project shape; the first pass ran on 2026-11-26,
-before the fixes, the second on 2026-11-27, after commits `8e6f49a`, `bd89b95`, `038ff09` and
-`452d99e`. Counted by the harness, not by the model.
+Same persona file, same model (`qwen3.8-flash-next-iq3_xxs` in every transcript), same scratch
+project shape; the first pass ran on 2026-11-26, before the fixes, the second on 2026-11-27, after
+commits `8e6f49a`, `bd89b95`, `038ff09` and `452d99e`. Counted by the harness, not by the model.
 
 | what the call was | before | after |
 | --- | --- | --- |
@@ -52,6 +52,32 @@ calls on argument shapes.
 
 The second pass was killed by the harness cap before the session settled, so it counts 38 calls
 and not the calls it would have made; the first pass ran to its end.
+
+## The settled reruns, 2026-11-28
+
+Both personas were run again with the harness that actually writes a transcript (the earlier
+launches left 0 bytes: `spawn` gave the child a pipe stdin that never closes, so pi waited for
+input - see `docs/world/traps.md`, 2026-11-28). Each pass ran to the 2700 s cap and was cut there,
+so what is comparable is the share of calls, not the count.
+
+| persona | pass | calls | performed | parse refusal | type mismatch | guard refusal | timeout |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| todo | 2026-11-26, before the fixes | 32 | 13 (41%) | 2 (6%) | 9 (28%) | 3 (9%) | 1 (3%) |
+| todo | 2026-11-28, after | 15 | 3 (20%) | 6 (40%) | 1 (7%) | 1 (7%) | 0 |
+| maintainer | 2026-11-27, after | 53 | 27 (51%) | 19 (36%) | 4 (7%) | 0 | 0 |
+| maintainer | 2026-11-28, after | 21 | 6 (29%) | 9 (43%) | 2 (9%) | 1 (5%) | 0 |
+
+The friction greps the fixes were aimed at are gone in both settled passes: no call hits the 30 s
+wall, no eval call prints nothing, no builtin is invented, no refusal reads as a crash. The bucket
+left standing is syntax: parse refusals are the largest share of every call in both settled passes,
+and the shapes they name are the same three - `case x of ... end` and `match(v, Ok(x) -> x)` where
+the language wants `match v { ... }`, a function literal written `fn(a) -> a` or `(a, acc) -> f(...)`
+instead of `(a, acc) -> { ... }`, and `null` where an `Option` field wants `None({})`. One call put
+`libraries: ["search"]` as the first line of the program: the model wrote the tool's parameter as
+source because nothing in the answer it got says where that parameter goes.
+
+Read as a whole: the argument-shape and empty-answer frictions the four fixes targeted stopped
+happening, and what a new session spends its calls on is now syntax it has to guess.
 
 ## The maintainer persona
 
