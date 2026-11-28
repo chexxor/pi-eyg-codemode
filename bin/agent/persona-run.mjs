@@ -173,9 +173,29 @@ function runPass(args) {
   });
 }
 
+function printDelta(before, after) {
+  console.log("delta against the earlier transcript:");
+  const keys = new Set([...Object.keys(before.counts), ...Object.keys(after.counts)]);
+  console.log(`  calls: ${before.calls.length} -> ${after.calls.length} (${after.calls.length - before.calls.length})`);
+  for (const key of keys) {
+    const b = before.counts[key] ?? 0;
+    const a = after.counts[key] ?? 0;
+    console.log(`  ${key}: ${b} -> ${a} (${a - b})`);
+  }
+  for (const [name, pattern] of FRICTIONS) {
+    const b = before.calls.filter((c) => pattern.test(c.text)).length;
+    const a = after.calls.filter((c) => pattern.test(c.text)).length;
+    console.log(`  friction ${name}: ${b} -> ${a} (${a - b})`);
+  }
+}
+
 const args = parseArgs(process.argv.slice(2));
 if (args.transcript) {
-  printTally(tally(parseJsonl(readFileSync(args.transcript, "utf8"))), args.transcript);
+  const before = tally(parseJsonl(readFileSync(args.transcript, "utf8")));
+  printTally(before, args.transcript);
+  if (args.compare) {
+    printDelta(tally(parseJsonl(readFileSync(args.compare, "utf8"))), before);
+  }
 } else {
   runPass(args);
 }
