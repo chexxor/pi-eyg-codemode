@@ -191,7 +191,10 @@ function runPass(args) {
   }
 
   console.log(`persona-run: starting a pass in ${project}; transcript to ${out}`);
-  const child = spawn("pi", [...argv, prompt], { cwd: project });
+  // stdin is "ignore", not the default "pipe": a spawn left with an open pipe stdin makes
+  // pi wait for input it never gets, and the pass writes 0 bytes and no stderr (measured
+  // 2026-11-28: stdin inherit 47107 bytes, stdin ignore 45256 bytes, stdin pipe 0 bytes).
+  const child = spawn("pi", [...argv, prompt], { cwd: project, stdio: ["ignore", "pipe", "pipe"] });
   // Stream, do not buffer: pi writes the JSONL as it goes, and a pass killed by the cap
   // still leaves a transcript talliable up to the call it reached.
   writeFileSync(out, "");

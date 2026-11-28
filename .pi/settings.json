@@ -13,7 +13,9 @@
     "roots": []
   },
   "compaction": {
-    "enabled": false
+    "enabled": true,
+    "reserveTokens": 32768,
+    "keepRecentTokens": 20000
   },
   "defaultTools": [
     "read",
