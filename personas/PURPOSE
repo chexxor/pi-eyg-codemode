@@ -1,0 +1,3 @@
+The persona prompts a fresh one-shot session is run on, one directory per persona with its
+`persona.md`. The transcripts each pass writes are parked untracked under `.ai-work/personas/`;
+`bin/agent/persona-run.mjs --transcript` tallies one of them.

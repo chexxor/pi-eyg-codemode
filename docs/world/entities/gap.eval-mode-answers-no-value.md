@@ -3,7 +3,7 @@ id: gap.eval-mode-answers-no-value
 type: entity
 owner: delegate
 status: current
-verified_at: 2026-11-27
+verified_at: 2026-11-28
 verify: "test \"$(eyg eval test/fixtures/eval-shape.eyg 2>/dev/null)\" = \"3\" && grep -qF 'record: mode === \"eval\" ? null : recordPath' extensions/eyg-codemode.ts"
 confidence: high
 sources: [extensions/eyg-codemode.ts, lib/render-helpers.mjs, test/fixtures/eval-shape.eyg, notes/pi-codemode-new-user-persona.md, guides/tool-reference.md]

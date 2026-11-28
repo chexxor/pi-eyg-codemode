@@ -21,6 +21,7 @@ nothing here reads it at run time, and this tree never writes outside itself.
 | lib/ | The pure JavaScript shapes the tool and its tests share: render rows, the effect scan, availability-probe arguments, the registry walk, the argument mapping. |
 | libraries/ | EYG modules this package ships: bound by the tool's `libraries` parameter and listed in its function registry. |
 | notes/ | Design notes with name/description/date front-matter; the record of trade-offs that are not clear in the code. |
+| personas/ | The persona prompts a fresh one-shot session is run on, one directory per persona with its |
 | pi-simple-world-model/ | The pi package that implements the world model: bin CLIs, lib parser, one extension, one skill, one prompt, templates. |
 | policies/ | The policy modules this package ships, each written out in full and importing nothing outside this tree. |
 | skills/ | The pi skill loaded when a model writes EYG: the forms, what a refusal means, and how to ask the registry before writing a helper. |

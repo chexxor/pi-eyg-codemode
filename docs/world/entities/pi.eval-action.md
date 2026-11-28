@@ -3,7 +3,7 @@ id: pi.eval-action
 type: entity
 owner: delegate
 status: current
-verified_at: 2026-11-27
+verified_at: 2026-11-28
 verify: "node bin/agent/eval-entry-probe.mjs | grep -q 'eval answers 3 for' && grep -qF 'pure: mode === \"eval\"' extensions/eyg-codemode.ts && grep -qF 'pure = false' lib/render-helpers.mjs"
 confidence: high
 sources: [bin/agent/eval-entry-probe.mjs, lib/render-helpers.mjs, extensions/eyg-codemode.ts, notes/pi-codemode-eval-entry.md, test/fixtures/eval-shape.eyg, docs/world/entities/gap.eval-mode-answers-no-value.md]

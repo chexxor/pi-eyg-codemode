@@ -12,6 +12,7 @@
 //       [--model <name>] [--provider <name>] [--thinking <low|medium|high>] \
 //       [--timeout <seconds>] [--out <run.jsonl>]
 //   node bin/agent/persona-run.mjs --transcript <run.jsonl>     tally a pass already run
+//   node bin/agent/persona-run.mjs --transcript <after.jsonl> --compare <before.jsonl>
 //
 // The first form starts the session (pi writes the JSONL to stdout, which this script
 // parks in `--out`, default `<project>/run.jsonl`) and then tallies it. The second
@@ -22,20 +23,55 @@
 // argv - no shell - and only when a persona and a project are named.
 
 import { spawn } from "node:child_process";
+import { pathToFileURL } from "node:url";
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 // What each eyg call turned out to be, in the order the checks apply. A call is one
 // thing: the first row that matches decides the bucket, so a run whose program both
 // mis-shaped an ask and hit the cap is counted once, as the mis-shape.
+//
+// A call's answer is the tool's status line, then what the program printed, then the
+// guard's refusal record if there was one. Only the status line and the record are the
+// tool's own words, and the buckets describe the tool, not the program: the first
+// version of this tally searched the whole answer and counted a call that printed this
+// package's own skill page as a timeout, because that page says "timed out after"
+// (measured 2026-11-28 against the archived persona transcripts).
 const BUCKETS = [
   ["info action", (text, args) => ["config", "effects", "reference", "list_functions", "describe_function"].includes(args.action)],
-  ["parse refusal", (text) => /parsing it answered exit 1|error: unexpected|error: expected/.test(text)],
-  ["type mismatch", (text) => /error: type mismatch/.test(text)],
-  ["timeout", (text) => /timed out after/.test(text)],
-  ["guard refusal", (text) => /refused by policy|denied by policy|the guard refused/.test(text)],
-  ["performed", (text) => /\bran in .* wall\b/.test(text) || /\bexit 1 in .* wall\b/.test(text)],
+  ["parse refusal", (text) => /parsing it answered exit 1/.test(statusLine(text))],
+  ["type mismatch", (text) => /error: type mismatch/.test(statusLine(text))],
+  ["timeout", (text) => /timed out after/.test(statusLine(text))],
+  ["guard refusal", (text) => /refused by policy|denied by policy|the guard refused/.test(toolText(text))],
+  ["performed", (text) => /\b(ran|exit \d+) in .* wall\b/.test(statusLine(text))],
 ];
+
+// The first line of the answer is the tool naming what happened to the call.
+function statusLine(text) {
+  return text.split("\n")[0] ?? "";
+}
+
+// The tool's own lines of an answer. A call that never ran is all tool; a call that ran
+// carries the program's text between the status line and the guard's refusal record, and
+// a record line starts with one of these.
+const TOOL_LINE = /^(the guard refused|refusal: |refused: |child refused: |error: |hint: )/;
+function toolText(text) {
+  const lines = text.split("\n");
+  if (/^eyg refused: /.test(lines[0] ?? "")) return text;
+  const kept = [lines[0] ?? ""];
+  for (const line of lines.slice(1)) {
+    if (TOOL_LINE.test(line)) kept.push(line);
+  }
+  return kept.join("\n");
+}
+
+// The eval fix (commit bd89b95) made the entry end with the program's value, so an eval
+// call that prints nothing is now the empty body, not the `[]` the old entry printed.
+function evalPrintedNothing(text) {
+  if (!/^eyg eval: ran in .* wall$/.test(statusLine(text))) return false;
+  const body = text.split("\n").slice(1).join("\n").trim();
+  return body === "" || body === "[]";
+}
 
 function parseJsonl(text) {
   const rows = [];
@@ -81,13 +117,16 @@ function tally(rows) {
 
 // The questions a persona pass is run to answer: how often the tool surprised it,
 // and what the answer to each surprise looked like.
+// The questions a persona pass is run to answer: how often the tool surprised it, and
+// what the answer to each surprise looked like. Every test here reads the tool's lines,
+// so a program that prints a page of prose is not read as the tool saying it.
 const FRICTIONS = [
-  ["a call that hit the wall", /timed out after/],
-  ["a type mismatch sent to the surface file", /the argument an effect wants is its own row/],
-  ["a refusal that reads as a crash", /unhandled effect/],
-  ["a path outside the roots", /outside|not under any allowed root|denied by policy/],
-  ["an eval call that printed nothing", /^eyg eval: ran in .* wall$/m],
-  ["a builtin name a model invented", /unknown builtin|builtin undefined/],
+  ["a call that hit the wall", (text) => /timed out after/.test(statusLine(text))],
+  ["a type mismatch sent to the surface file", (text) => /the argument an effect wants is its own row/.test(toolText(text))],
+  ["a refusal that reads as a crash", (text) => /error: unhandled effect/.test(toolText(text))],
+  ["a path outside the roots", (text) => /(denied by policy:|refused: [a-z_]+ at \/)/.test(toolText(text))],
+  ["an eval call that printed nothing", evalPrintedNothing],
+  ["a builtin name a model invented", (text) => /builtin undefined|unknown builtin/.test(toolText(text))],
 ];
 
 function printTally({ calls, counts }, transcriptPath) {
@@ -97,8 +136,8 @@ function printTally({ calls, counts }, transcriptPath) {
     console.log(`  ${name}: ${count}`);
   }
   console.log("friction greps (calls whose answer matches):");
-  for (const [name, pattern] of FRICTIONS) {
-    const hits = calls.filter((call) => pattern.test(call.text));
+  for (const [name, test] of FRICTIONS) {
+    const hits = calls.filter((call) => test(call.text));
     console.log(`  ${name}: ${hits.length}`);
     for (const hit of hits) {
       console.log(`    #${calls.indexOf(hit) + 1} ${hit.bucket} :: ${hit.text.replace(/\s+/g, " ").slice(0, 120)}`);
@@ -182,20 +221,25 @@ function printDelta(before, after) {
     const a = after.counts[key] ?? 0;
     console.log(`  ${key}: ${b} -> ${a} (${a - b})`);
   }
-  for (const [name, pattern] of FRICTIONS) {
-    const b = before.calls.filter((c) => pattern.test(c.text)).length;
-    const a = after.calls.filter((c) => pattern.test(c.text)).length;
+  for (const [name, test] of FRICTIONS) {
+    const b = before.calls.filter((c) => test(c.text)).length;
+    const a = after.calls.filter((c) => test(c.text)).length;
     console.log(`  friction ${name}: ${b} -> ${a} (${a - b})`);
   }
 }
 
-const args = parseArgs(process.argv.slice(2));
-if (args.transcript) {
-  const before = tally(parseJsonl(readFileSync(args.transcript, "utf8")));
-  printTally(before, args.transcript);
-  if (args.compare) {
-    printDelta(tally(parseJsonl(readFileSync(args.compare, "utf8"))), before);
+export { parseJsonl, tally, classify, statusLine, toolText, evalPrintedNothing, BUCKETS, FRICTIONS };
+
+// Importing this file gives the tally; running it as a command starts a pass or reads one.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const args = parseArgs(process.argv.slice(2));
+  if (args.transcript) {
+    const before = tally(parseJsonl(readFileSync(args.transcript, "utf8")));
+    printTally(before, args.transcript);
+    if (args.compare) {
+      printDelta(tally(parseJsonl(readFileSync(args.compare, "utf8"))), before);
+    }
+  } else {
+    runPass(args);
   }
-} else {
-  runPass(args);
 }

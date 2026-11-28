@@ -1,0 +1,22 @@
+{"type":"tool_execution_start","toolCallId":"c1","toolName":"eyg","args":{"action":"config"}}
+{"type":"tool_execution_end","toolCallId":"c1","toolName":"eyg","isError":false,"result":{"content":[{"type":"text","text":"eyg config: what the next call in this session runs under, nothing performed\nrunner: eyg (from the name `eyg` on PATH)"}]}}
+{"type":"tool_execution_start","toolCallId":"c2","toolName":"eyg","args":{"action":"run"}}
+{"type":"tool_execution_end","toolCallId":"c2","toolName":"eyg","isError":false,"result":{"content":[{"type":"text","text":"eyg run: ran in 0.49 s wall\n--- name: eyg-codemode ---\nAn `eyg` call timed out after 30 s: the run answers nothing before the cap.\nthe argument an effect wants is its own row in guides/eyg-surface.tsv\nEND OF THE PAGE THE PROGRAM PRINTED"}]}}
+{"type":"tool_execution_start","toolCallId":"c3","toolName":"eyg","args":{"action":"eval"}}
+{"type":"tool_execution_end","toolCallId":"c3","toolName":"eyg","isError":false,"result":{"content":[{"type":"text","text":"eyg eval: ran in 0.15 s wall\n6\n"}]}}
+{"type":"tool_execution_start","toolCallId":"c4","toolName":"eyg","args":{"action":"eval"}}
+{"type":"tool_execution_end","toolCallId":"c4","toolName":"eyg","isError":false,"result":{"content":[{"type":"text","text":"eyg eval: ran in 0.54 s wall\n[]\n\n"}]}}
+{"type":"tool_execution_start","toolCallId":"c5","toolName":"eyg","args":{"action":"run"}}
+{"type":"tool_execution_end","toolCallId":"c5","toolName":"eyg","isError":false,"result":{"content":[{"type":"text","text":"eyg refused: the program was not run: parsing it answered exit 1, so its effects could not be checked.\nerror: unexpected `+` at position 383\nhint: there are no infix operators in EYG"}]}}
+{"type":"tool_execution_start","toolCallId":"c6","toolName":"eyg","args":{"action":"run"}}
+{"type":"tool_execution_end","toolCallId":"c6","toolName":"eyg","isError":false,"result":{"content":[{"type":"text","text":"eyg refused: error: type mismatch given: String expected: {path: String}\nthe argument an effect wants is its own row in guides/eyg-surface.tsv"}]}}
+{"type":"tool_execution_start","toolCallId":"c7","toolName":"eyg","args":{"action":"run"}}
+{"type":"tool_execution_end","toolCallId":"c7","toolName":"eyg","isError":false,"result":{"content":[{"type":"text","text":"eyg run: ran in 0.43 s wall\noutside write answered\n\nthe guard refused 1 effect(s) the program did not report: write_file at /tmp/should-not-happen.txt\nrefused: write_file at /tmp/should-not-happen.txt under /pkg/policies/agent-roots.eyg\nto allow it the operator runs /eyg-grant"}]}}
+{"type":"tool_execution_start","toolCallId":"c8","toolName":"eyg","args":{"action":"run"}}
+{"type":"tool_execution_end","toolCallId":"c8","toolName":"eyg","isError":false,"result":{"content":[{"type":"text","text":"eyg run: exit 1 in 0.53 s wall\nerror: unhandled effect Bash({command: \"node index.js list\"})\nhint: handle this effect or use one the guard names"}]}}
+{"type":"tool_execution_start","toolCallId":"c9","toolName":"eyg","args":{"action":"run"}}
+{"type":"tool_execution_end","toolCallId":"c9","toolName":"eyg","isError":false,"result":{"content":[{"type":"text","text":"eyg run: timed out after 30 s in 30.83 s wall\nthe run answered nothing before the cap."}]}}
+{"type":"tool_execution_start","toolCallId":"c10","toolName":"eyg","args":{"action":"run"}}
+{"type":"tool_execution_end","toolCallId":"c10","toolName":"eyg","isError":false,"result":{"content":[{"type":"text","text":"eyg run: exit 1 in 0.41 s wall\nerror: builtin undefined: !list_to_string\nhint: the surface file names every builtin"}]}}
+{"type":"tool_execution_start","toolCallId":"c11","toolName":"eyg","args":{"action":"run"}}
+{"type":"tool_execution_end","toolCallId":"c11","toolName":"eyg","isError":false,"result":{"content":[{"type":"text","text":"eyg run: ran in 0.44 s wall\nenv answered\n\nthe guard refused 1 effect(s) the program did not report: env\nrefused: env under /pkg/policies/agent-roots.eyg\nyou cannot grant it yourself, and this refusal does not end the call"}]}}
