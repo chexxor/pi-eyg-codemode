@@ -121,9 +121,11 @@ test("one call is four files and one argv, with the guard around the program", (
   );
   assert.ok(entry.trimEnd().endsWith("})"), "without a record path the body calls the program and closes the guard");
   assert.ok(
-    entry.includes('{roots: ["/work a"], cwd: "/work", fields: ["read_file"], protected: ["/pkg/host", "/pkg/policies"]}'),
-    "ctx reaches the policy as a literal, with the paths the guard refuses to change",
+    entry.includes('{roots: ["/work a"], cwd: "/work", fields: ["read_file"], protected: ["/pkg/host", "/pkg/policies"], links: []}'),
+    "ctx reaches the policy as a literal, with the paths the guard refuses to change and the links it refuses to follow",
   );
+  const withLinks = contextLiteral({ roots: ["/work"], cwd: "/work", fields: [], protected: [], links: ["/work/link"] });
+  assert.ok(withLinks.includes('links: ["/work/link"]'), "the links the tool found under the roots travel in the same literal");
   assert.equal(entry.includes("--"), false, "the entry passes no flag to anything");
   assert.equal(entry.includes("perform"), false, "with no record path the entry itself performs no effect");
 

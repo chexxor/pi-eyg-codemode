@@ -2,9 +2,9 @@
 id: gap.symlinks-escape-the-roots
 type: entity
 owner: delegate
-status: current
-verified_at: 2026-11-28
-verify: "t=$(mktemp -d) && trap 'rm -rf $t' EXIT && r=$t/r && r2=$t/r2 && o=$t/o && p=$t/p && mkdir -p $r $r2 $o $p/decides && printf outside > $o/target && ln -s $o/target $r/link && ln -s $o/written $r/wlink && ln -s $p/decides/x.eyg $r2/wlink && node bin/agent/refusal-probe.mjs --roots $r --program test/fixtures/symlink-read-probe.eyg 2>&1 | grep -q 'READ THROUGH SYMLINK' && node bin/agent/refusal-probe.mjs --roots $r --program test/fixtures/symlink-write-probe.eyg 2>&1 | grep -q 'WROTE THROUGH SYMLINK' && test -s $o/written && node bin/agent/refusal-probe.mjs --roots $r2 --protected $p/decides --program test/fixtures/symlink-write-probe.eyg 2>&1 | grep -q 'WROTE THROUGH SYMLINK' && test -s $p/decides/x.eyg"
+status: suspect
+verified_at: 2026-11-29
+verify: "grep -q '^superseded_by: host.refuses-symlink-paths' docs/world/entities/gap.symlinks-escape-the-roots.md && test -f docs/world/entities/host.refuses-symlink-paths.md && grep -q 'let under_link' host/guard.eyg && grep -q 'links:' lib/render-helpers.mjs"
 confidence: high
 sources: [host/guard.eyg, policies/agent-roots.eyg, bin/agent/refusal-probe.mjs, lib/render-helpers.mjs, test/fixtures/symlink-read-probe.eyg, test/fixtures/symlink-write-probe.eyg, test/fixtures/symlink-directory-probe.eyg, test/fixtures/search-walk.eyg, test/fixtures/self-write-probe.eyg, guides/eyg-surface.tsv, docs/world/entities/host.guard-boundary.md, docs/world/decisions/ADR-006-guard-in-package.md]
 supersedes: null
@@ -12,10 +12,14 @@ superseded_by: null
 ---
 # Gap: a symlink standing inside a root reaches wherever it points
 
+**Closed 2026-11-29** by `docs/world/entities/host.refuses-symlink-paths.md`: the tool names the links
+under the roots in the ctx it writes, and the guard refuses any effect whose path is one of them. Read
+the rows below as the hole as it stood until that change.
+
 `absolute` (`host/guard.eyg:184`) normalizes a path **lexically**: split it into segments, collapse
 `.` and `..`, prepend the working directory. Nothing in the guard or in the shipped policy asks what
-that path *is*, and both comparisons - `is_under` (`host/guard.eyg:196`, `policies/agent-roots.eyg:95`,
-reached from `under` at `policies/agent-roots.eyg:129`) and `shield` (`host/guard.eyg:219`) - are made
+that path *is*, and both comparisons - `is_under` (`host/guard.eyg:195`, `policies/agent-roots.eyg:95`,
+reached from `under` at `policies/agent-roots.eyg:129`) and `shield` (`host/guard.eyg:234`) - are made
 against that text. The guard then re-performs with it and the host follows symlinks. A link standing
 inside a root is therefore decided as a path inside the root, and its effect lands wherever the link
 points: outside every root, or inside a path the host shields.

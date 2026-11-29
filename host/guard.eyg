@@ -5,16 +5,15 @@
 //
 //   let guard = import "<this file>"
 //   let policy = import "<policy module>"
-//   let ctx = {roots: [...], cwd: "...", fields: [...], protected: [...]}
+//   let ctx = {roots: [...], cwd: "...", fields: [...], protected: [...], links: [...]}
 //   guard.build(policy.rules(ctx), ctx, (_) -> {
 //     let program = import "<program file written for this call>"
 //     program.run({})
 //   })
 //
-// `roots`, `cwd` and `fields` are values a policy reads. `protected` is read by
-// the guard itself, and a hand-written entry has to write it too: a call whose
-// ctx omits it gets a missing-field error at its first write effect rather than
-// an unguarded write.
+// `roots`, `cwd` and `fields` are values a policy reads. `protected` and `links` are read
+// by the guard itself, and a hand-written entry has to write both: a call whose ctx omits
+// one gets a missing-field error at its first path effect rather than an unguarded effect.
 //
 // # Why a handler per effect
 //
@@ -213,16 +212,33 @@ let under_any = (roots, path) -> {
   })
 }
 
+// A path the tool found to be a symbolic link is refused for every effect that touches
+// a path. `absolute` above is lexical, and the language has no `stat` or `realpath`, so
+// the guard cannot resolve a link itself; the tool is JavaScript, finds the links under
+// the roots before the call, and hands the guard that fact. This is a narrowing, never a
+// widening: a path whose text sits inside a root is refused when its text sits on a link.
+let under_link = (effect, ctx, path, decision) -> {
+  match under_any(ctx.links, path) {
+    True(_) -> {
+      Mock(append(effect, append(" denied by the host: ", append(path, " is or passes through a symbolic link, which the guard cannot resolve"))))
+    }
+    False(_) -> {
+      decision
+    }
+  }
+}
+
 // A change to a file the host decides with is refused whatever the rule says, and
 // the reason says `denied by the host` so a program can tell this refusal from one
-// a policy made and knows asking for a grant will not open the path.
+// a policy made and knows asking for a grant will not open the path. Reads are not
+// covered by the shield: a program learns its own rules by reading them.
 let shield = (effect, ctx, path, decision) -> {
   match under_any(ctx.protected, path) {
     True(_) -> {
       Mock(append(effect, append(" denied by the host: ", append(path, " decides what this call may do"))))
     }
     False(_) -> {
-      decision
+      under_link(effect, ctx, path, decision)
     }
   }
 }
@@ -366,7 +382,7 @@ let walk = (root, pattern, limit) -> {
 let with_read_file = (policy, ctx, cont) -> {
   handle ReadFile((request, resume) -> {
     let path = absolute(ctx.cwd, request.path)
-    let decision = policy.read_file({path: path, offset: request.offset, limit: request.limit})
+    let decision = under_link("read_file", ctx, path, policy.read_file({path: path, offset: request.offset, limit: request.limit}))
     match decision {
       Pass(request2) -> {
         let reply = perform ReadFile({path: request2.path, offset: request2.offset, limit: request2.limit})
@@ -382,7 +398,8 @@ let with_read_file = (policy, ctx, cont) -> {
 
 let with_read_directory = (policy, ctx, cont) -> {
   handle ReadDirectory((path, resume) -> {
-    let decision = policy.read_directory(absolute(ctx.cwd, path))
+    let asked = absolute(ctx.cwd, path)
+    let decision = under_link("read_directory", ctx, asked, policy.read_directory(asked))
     match decision {
       Pass(path2) -> {
         let reply = perform ReadDirectory(path2)
@@ -399,7 +416,7 @@ let with_read_directory = (policy, ctx, cont) -> {
 let with_search = (policy, ctx, cont) -> {
   handle Search((request, resume) -> {
     let path = absolute(ctx.cwd, request.path)
-    let decision = policy.search({path: path, pattern: request.pattern, limit: request.limit})
+    let decision = under_link("search", ctx, path, policy.search({path: path, pattern: request.pattern, limit: request.limit}))
     match decision {
       Pass(request2) -> {
         let found = walk(request2.path, request2.pattern, request2.limit)

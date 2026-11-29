@@ -97,7 +97,7 @@ findings this pass leaves for the next goal, in the same rule as every other row
   worked examples are the language skill's, which is the packaging question parked in
   `docs/world/entities/gap.language-skill-home-undecided.md`;
 - a parse refusal pastes the runner's error and adds nothing of its own
-  (`refuseToRun` at `extensions/eyg-codemode.ts:1192`), while a type mismatch and an invented
+  (`refuseToRun` at `extensions/eyg-codemode.ts:233`), while a type mismatch and an invented
   builtin each get a pointer to `action: reference`;
 - a maintainer's actual job - change a few lines in a file - has no effect: the answer is read the
   file, rebuild the text, write it back, and nothing in `guides/` says so in those words.

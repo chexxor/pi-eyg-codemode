@@ -35,6 +35,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { contextLiteral, entryProgram, hostProtectedPaths, programModule } from "../../lib/render-helpers.mjs";
+import { scanSymlinkPaths } from "../../lib/symlink-scan.mjs";
 
 const packageDir = fileURLToPath(new URL("../..", import.meta.url)).replace(/\/+$/, "");
 const argv = process.argv.slice(2);
@@ -60,7 +61,7 @@ const recordPath = join(scratch, "refusals.txt");
 const guard = join(packageDir, "host/guard.eyg");
 const policy = policyName.startsWith("/") ? resolve(policyName) : join(packageDir, "policies", `${policyName}.eyg`);
 const protectedPaths = shielded === "" ? hostProtectedPaths({ packageDir, policyPath: policy }) : [resolve(shielded)];
-const ctx = contextLiteral({ roots, cwd, fields, protected: protectedPaths });
+const ctx = contextLiteral({ roots, cwd, fields, protected: protectedPaths, links: scanSymlinkPaths(roots) });
 
 let code = 0;
 let out = "";

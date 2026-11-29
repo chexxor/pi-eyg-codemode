@@ -24,6 +24,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { contextLiteral, entryProgram, hostProtectedPaths, programModule } from "../../lib/render-helpers.mjs";
+import { scanSymlinkPaths } from "../../lib/symlink-scan.mjs";
 import { recordedRefusalHint, refusalHints, refusalRecordLines, swallowedRefusals, swallowedRows } from "../../lib/render-helpers.mjs";
 
 const packageDir = fileURLToPath(new URL("../..", import.meta.url)).replace(/\/+$/, "");
@@ -56,7 +57,7 @@ try {
   writeFileSync(entryPath, entryProgram({
     guard,
     policy,
-    ctx: contextLiteral({ roots, cwd, fields: [], protected: hostProtectedPaths({ packageDir, policyPath: policy }) }),
+    ctx: contextLiteral({ roots, cwd, fields: [], protected: hostProtectedPaths({ packageDir, policyPath: policy }), links: scanSymlinkPaths(roots) }),
     program: programPath,
     record: noRecord ? null : recordPath,
   }));

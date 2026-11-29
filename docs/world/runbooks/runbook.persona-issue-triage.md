@@ -53,7 +53,7 @@ The maintainer pass leaves three rows for the next goal:
 | row | what it costs a session | the first step |
 | --- | --- | --- |
 | `docs/world/entities/gap.language-skill-home-undecided.md` | 12 calls to find the shape of a function literal, after call 8 printed that shape in the signature column | decide where the syntax prose lives: a persona session that declares only this package has no syntax guide it can reach |
-| a parse refusal pastes the runner's error and adds nothing of its own (`refuseToRun` at `extensions/eyg-codemode.ts:1192`), where a type mismatch and an invented builtin each name `action: reference` | one round trip per syntax guess | give the parse refusal the pointer the other refusals carry |
+| a parse refusal pastes the runner's error and adds nothing of its own (`refuseToRun` at `extensions/eyg-codemode.ts:233`), where a type mismatch and an invented builtin each name `action: reference` | one round trip per syntax guess | give the parse refusal the pointer the other refusals carry |
 | no effect changes a few lines of a file, and nothing in `guides/` says so in those words | a maintainer's whole workflow becomes read-then-rewrite | write the recipe in `guides/`, or park it as a language gap with its own record |
 | a settled pass writes `libraries: ["search"]` as the first line of the program, so the tool's parameter lands in the source and the call dies in the parser | one call per parameter a session has never typed | `guides/tool-reference.md` and the skill state where `libraries` is passed, not only what it binds |
 

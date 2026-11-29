@@ -61,7 +61,7 @@ nothing here reads it at run time, and this tree never writes outside itself.
 | gap.roots-have-no-config-file | This page recorded the hole: the roots in force were the session working directory or `EYG_ALLOWED_ROOTS`, ... | delegate | 2026-11-28 |
 | gap.runner-release-lacks-policy | This page recorded the hole: the latest release the language repository serves is `gleam_cli-v0.1.0` (read from its ... | delegate | 2026-11-28 |
 | gap.surface-rows-name-no-argument | **Closed 2026-11-27** by `docs/world/entities/guides.surface-arg-shapes.md`: the last column of every effect row now ... | delegate | 2026-11-28 |
-| gap.symlinks-escape-the-roots | `absolute` (`host/guard.eyg:184`) normalizes a path **lexically**: split it into segments, collapse `.` and `..`, ... | delegate | 2026-11-28 |
+| gap.symlinks-escape-the-roots | **Closed 2026-11-29** by `docs/world/entities/host.refuses-symlink-paths.md`: the tool names the links under the roots ... | delegate | 2026-11-29 |
 | gap.unchecked-effect-ask-costs-the-cap | The hole was this: the four effects no policy field decides - `DecodeJSON`, `EYGParse`, `Hash`, `Sign` - had guard ... | delegate | 2026-11-28 |
 | gap.windows-is-undocumented | The language's prebuilt-install page (<https://eyg.run/guides/install-a-prebuilt-binary>, read as a copy here on ... | delegate | 2026-11-28 |
 | guides.index | `guides/` holds what an agent reads before writing EYG, and it is one set now: prose this package wrote, plus ... | delegate | 2026-11-28 |
@@ -69,6 +69,7 @@ nothing here reads it at run time, and this tree never writes outside itself.
 | guides.surface-file | `guides/eyg-surface.tsv` is the whole offline answer to "what may I call, and what may I ask for": 29 `builtin` rows ... | delegate | 2026-11-28 |
 | host.closed-effect-set | The question this answers: the tool runs EYG, EYG lets a program name an effect and install a handler for it, so what ... | delegate | 2026-11-28 |
 | host.guard-boundary | `host/guard.eyg` is an EYG program, run by the ordinary installed CLI with no flag, that decides every effect of a call. | delegate | 2026-11-28 |
+| host.refuses-symlink-paths | `absolute` (`host/guard.eyg:183`) normalizes a path lexically, and the language has no `stat`, `lstat` or `realpath` ... | delegate | 2026-11-29 |
 | notes.format | `notes/` is where trade-offs go when they are not clear from the code: one file per subject, `name:`, `description:` ... | delegate | 2026-11-28 |
 | overlay.agent-harness | Overlay is the EYG repository's own agent. | delegate | 2026-11-28 |
 | overlay.policy-rules | A running EYG program is stopped at every effect before the host performs it, and a user-supplied function decides. | delegate | 2026-11-28 |
@@ -106,7 +107,7 @@ nothing here reads it at run time, and this tree never writes outside itself.
 
 ## Where to look for a claim
 
-- entities: 49 · invariants: 4 · decisions: 7 · runbooks: 3 · traps: 103
-- suspect right now: doc-checks.citations
+- entities: 50 · invariants: 4 · decisions: 7 · runbooks: 3 · traps: 103
+- suspect right now: doc-checks.citations, gap.symlinks-escape-the-roots
 - re-check everything: `npm run world` · checks: `npm run world:lint` · regenerate this index: `npm run world:map`
 <!-- END GENERATED -->

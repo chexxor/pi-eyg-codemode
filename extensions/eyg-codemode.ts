@@ -172,6 +172,7 @@ import {
   SPAWNER_POLICY_NOOP,
   UNPROBED_EFFECTS,
 } from "../lib/render-helpers.mjs";
+import { scanSymlinkPaths } from "../lib/symlink-scan.mjs";
 
 /// The shape the tool reads for a registry module, after the file work.
 interface RegistryEntry {
@@ -918,11 +919,13 @@ export default function (pi: ExtensionAPI) {
         };
       }
 
+      const ctxRoots = roots.split(",").map((root) => root.trim()).filter((root) => root !== "");
       const ctxLiteral = contextLiteral({
-        roots: roots.split(",").map((root) => root.trim()).filter((root) => root !== ""),
+        roots: ctxRoots,
         cwd,
         fields: spawnerEffects(process.env, chain.depth),
         protected: hostProtectedPaths({ packageDir: dir, policyPath: policy }),
+        links: scanSymlinkPaths(ctxRoots),
       });
       const spawn = async (mode: string, source: string, timeoutMs: number, precheck: boolean) =>
         runGuarded(pi, { runner, mode, guard, policy, ctx: ctxLiteral, source, cwd, signal, timeoutMs, precheck });
@@ -1621,14 +1624,16 @@ export default function (pi: ExtensionAPI) {
         // A probe is a call like any other: the guard, the policy in force, this session's
         // roots in its ctx. Probing with no roots would ask the policy what it allows with
         // nothing allowed, and answer that.
+        const probeRoots = reachableRoots.split(",").map((root) => root.trim()).filter((root) => root !== "");
         const probeCtx = contextLiteral({
-          roots: reachableRoots.split(",").map((root) => root.trim()).filter((root) => root !== ""),
+          roots: probeRoots,
           cwd,
           fields: [],
           protected: hostProtectedPaths({ packageDir: dir, policyPath: parentPolicy }),
+          links: scanSymlinkPaths(probeRoots),
         });
         const runner = candidates[0];
-        const probeRoot = reachableRoots.split(",")[0].trim();
+        const probeRoot = probeRoots[0] ?? "";
         const performed: string[] = [];
         for (const name of checkedEffects) {
           const field = POLICY_FIELDS[name];

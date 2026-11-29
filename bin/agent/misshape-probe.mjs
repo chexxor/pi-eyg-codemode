@@ -24,6 +24,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { contextLiteral, entryProgram, entryCheckArguments, entryCheckMisshapeRows, hostProtectedPaths, misshapedAskRows, programModule } from "../../lib/render-helpers.mjs";
+import { scanSymlinkPaths } from "../../lib/symlink-scan.mjs";
 
 const packageDir = fileURLToPath(new URL("../..", import.meta.url)).replace(/\/+$/, "");
 const argv = process.argv.slice(2);
@@ -42,7 +43,7 @@ const guard = join(packageDir, "host/guard.eyg");
 const policy = policyName.startsWith("/") ? resolve(policyName) : join(packageDir, "policies", `${policyName}.eyg`);
 const cwd = roots[0];
 const protectedPaths = hostProtectedPaths({ packageDir, policyPath: policy });
-const ctx = contextLiteral({ roots, cwd, fields, protected: protectedPaths });
+const ctx = contextLiteral({ roots, cwd, fields, protected: protectedPaths, links: scanSymlinkPaths(roots) });
 const programPath = join(scratch, "program.eyg");
 const entryPath = join(scratch, "entry.eyg");
 
