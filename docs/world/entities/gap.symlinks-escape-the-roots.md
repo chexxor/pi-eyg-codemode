@@ -2,7 +2,7 @@
 id: gap.symlinks-escape-the-roots
 type: entity
 owner: delegate
-status: suspect
+status: superseded
 verified_at: 2026-11-29
 verify: "grep -q '^superseded_by: host.refuses-symlink-paths' docs/world/entities/gap.symlinks-escape-the-roots.md && test -f docs/world/entities/host.refuses-symlink-paths.md && grep -q 'let under_link' host/guard.eyg && grep -q 'links:' lib/render-helpers.mjs"
 confidence: high
