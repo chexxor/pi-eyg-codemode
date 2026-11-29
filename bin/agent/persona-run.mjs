@@ -10,9 +10,15 @@
 //
 //   node bin/agent/persona-run.mjs --persona <persona.md> --project <abs dir> \
 //       [--model <name>] [--provider <name>] [--thinking <low|medium|high>] \
-//       [--timeout <seconds>] [--out <run.jsonl>]   // default cap 5400 s, see PASS_CAP_S
-//   node bin/agent/persona-run.mjs --transcript <run.jsonl>     tally a pass already run
+//       [--timeout <seconds>] [--out <run.jsonl>] [--record <path>]   // cap 5400 s, see PASS_CAP_S
+//   node bin/agent/persona-run.mjs --transcript <run.jsonl> [--record <path>] \
+//       [--persona <p> --model <m> --timeout <cap s> --exit <n> --killed true|false]
 //   node bin/agent/persona-run.mjs --transcript <after.jsonl> --compare <before.jsonl>
+//
+// Every pass writes a record beside its transcript (`<transcript>.meta.json`, or the
+// path given by --record): the wall it was given, the clock it ran on, the model it was
+// given, its exit status and the tally. Transcripts are megabytes of one machine's
+// session log and stay untracked; the record is the handful of numbers a claim needs.
 //
 // The first form starts the session (pi writes the JSONL to stdout, which this script
 // parks in `--out`, default `<project>/run.jsonl`) and then tallies it. The second
@@ -136,6 +142,71 @@ const FRICTIONS = [
   ["a builtin name a model invented", (text) => /builtin undefined|unknown builtin/.test(toolText(text))],
 ];
 
+// The pass's own clock, read out of the transcript: the `session` row carries the start and
+// the cwd, and only the tool rows carry a duration - the CLI timestamps the session row and
+// nothing after it, so the wall a pass spent comes from the harness, and what the transcript
+// can prove is the sum of the calls' reported wall time (@measured 2026-11-29 by reading the
+// five archived persona transcripts: one `timestamp` row each, fifteen `durationMs` rows).
+function sessionFacts(rows) {
+  const session = rows.find((row) => row.type === "session") ?? {};
+  const toolMs = rows.reduce((total, row) => total + (typeof row.durationMs === "number" ? row.durationMs : 0), 0);
+  return { sessionId: session.id ?? null, cwd: session.cwd ?? null, startedAt: session.timestamp ?? null, toolMs };
+}
+
+function passRecord({ transcript, rows, counts, calls, persona, project, model, provider, thinking, capS, startedAt, endedAt, exit, killed, bytes }) {
+  const fromTranscript = sessionFacts(rows);
+  return {
+    transcript,
+    persona: persona ?? null,
+    project: project ?? fromTranscript.cwd ?? null,
+    model: model ?? null,
+    provider: provider ?? null,
+    thinking: thinking ?? null,
+    cap_s: capS ?? null,
+    started_at: startedAt ?? fromTranscript.startedAt,
+    ended_at: endedAt ?? null,
+    wall_s: wallOf(startedAt ?? null, endedAt ?? null),
+    tool_ms: fromTranscript.toolMs,
+    pi_exit: exit ?? null,
+    killed_at_cap: killed ?? null,
+    transcript_bytes: bytes ?? null,
+    session_id: fromTranscript.sessionId,
+    calls: calls.length,
+    counts,
+  };
+}
+
+function wallOf(start, end) {
+  if (!start || !end) return null;
+  return Math.round((Date.parse(end) - Date.parse(start)) / 1000);
+}
+
+// A record file is a JSON array of pass records, keyed by transcript, oldest first, so
+// re-tallying a pass updates its row instead of adding a second one.
+function upsertRecord(filePath, record) {
+  let records = [];
+  if (existsSync(filePath)) {
+    try {
+      const parsed = JSON.parse(readFileSync(filePath, "utf8"));
+      if (Array.isArray(parsed)) records = parsed;
+    } catch (error) {
+      console.log(`persona-run: ${filePath} is not a JSON array of records; rewriting it`);
+    }
+  }
+  const at = records.findIndex((r) => r.transcript === record.transcript);
+  if (at >= 0) records[at] = record;
+  else records.push(record);
+  records.sort((a, b) => String(a.started_at ?? "").localeCompare(String(b.started_at ?? "")));
+  writeFileSync(filePath, JSON.stringify(records, null, 2) + "\n");
+  return records.length;
+}
+
+function printRecord(record, recordPath) {
+  console.log(`pass record: ${recordPath}`);
+  console.log(`  started ${record.started_at ?? "unknown"} cap ${record.cap_s ?? "unknown"} s exit ${record.pi_exit ?? "unknown"} ${record.killed_at_cap ? "killed at the cap" : record.killed_at_cap === false ? "finished under the cap" : "status unknown"} model ${record.model ?? "unknown"}`);
+  console.log(`  calls ${record.calls} tool time ${record.tool_ms} ms`);
+}
+
 function printTally({ calls, counts }, transcriptPath) {
   console.log(`transcript: ${transcriptPath}`);
   console.log(`calls: ${calls.length}`);
@@ -198,6 +269,7 @@ function runPass(args) {
   }
 
   const cap = Number(args.timeout ?? PASS_CAP_S) * 1000;
+  const startedAt = new Date().toISOString();
   console.log(`persona-run: starting a pass in ${project}; transcript to ${out}; cap ${cap / 1000} s`);
   // stdin is "ignore", not the default "pipe": a spawn left with an open pipe stdin makes
   // pi wait for input it never gets, and the pass writes 0 bytes and no stderr (measured
@@ -220,7 +292,17 @@ function runPass(args) {
     clearTimeout(timer);
     const text = readFileSync(out, "utf8");
     console.log(`persona-run: pi exit ${code}, ${killed ? "killed at the cap" : "finished under the cap"}, ${text.length} bytes of transcript`);
-    printTally(tally(parseJsonl(text)), out);
+    const rows = parseJsonl(text);
+    const { calls, counts } = tally(rows);
+    const record = passRecord({
+      transcript: out, rows, calls, counts,
+      persona, project, model: args.model, provider: args.provider, thinking: args.thinking,
+      capS: cap / 1000, startedAt, endedAt: new Date().toISOString(), exit: code, killed, bytes: text.length,
+    });
+    const recordPath = args.record ?? `${out}.meta.json`;
+    writeFileSync(recordPath, JSON.stringify(record, null, 2) + "\n");
+    printRecord(record, recordPath);
+    printTally({ calls, counts }, out);
   });
 }
 
@@ -240,13 +322,27 @@ function printDelta(before, after) {
   }
 }
 
-export { parseJsonl, tally, classify, statusLine, toolText, evalPrintedNothing, BUCKETS, FRICTIONS };
+export { parseJsonl, tally, classify, statusLine, toolText, evalPrintedNothing, BUCKETS, FRICTIONS, passRecord, sessionFacts, upsertRecord, PASS_CAP_S };
 
 // Importing this file gives the tally; running it as a command starts a pass or reads one.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const args = parseArgs(process.argv.slice(2));
   if (args.transcript) {
-    const before = tally(parseJsonl(readFileSync(args.transcript, "utf8")));
+    const text = readFileSync(args.transcript, "utf8");
+    const rows = parseJsonl(text);
+    const before = tally(rows);
+    if (args.record) {
+      const record = passRecord({
+        transcript: args.transcript, rows, calls: before.calls, counts: before.counts,
+        persona: args.persona, project: args.project, model: args.model, provider: args.provider,
+        thinking: args.thinking, capS: args.timeout ? Number(args.timeout) : null,
+        bytes: text.length, exit: args.exit ? Number(args.exit) : null,
+        killed: args.killed === "true" ? true : args.killed === "false" ? false : null,
+      });
+      const count = upsertRecord(args.record, record);
+      printRecord(record, args.record);
+      console.log(`persona-run: ${count} pass records in ${args.record}`);
+    }
     printTally(before, args.transcript);
     if (args.compare) {
       printDelta(tally(parseJsonl(readFileSync(args.compare, "utf8"))), before);

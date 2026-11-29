@@ -6,8 +6,9 @@ import test from "node:test";
 import assert from "node:assert";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { mkdtempSync, rmSync } from "node:fs";
 
-import { parseJsonl, tally, statusLine, toolText, evalPrintedNothing, FRICTIONS } from "../bin/agent/persona-run.mjs";
+import { parseJsonl, tally, statusLine, toolText, evalPrintedNothing, FRICTIONS, passRecord, sessionFacts, upsertRecord, PASS_CAP_S } from "../bin/agent/persona-run.mjs";
 
 const fixture = readFileSync(join(import.meta.dirname, "fixtures", "persona-run.jsonl"), "utf8");
 const rows = parseJsonl(fixture);
@@ -58,4 +59,42 @@ test("a refusal that names no path is not a path outside the roots", () => {
 test("a call the tool never ran is all the tool's words", () => {
   assert.equal(toolText(textOf("c6")), textOf("c6"));
   assert.equal(statusLine(textOf("c5")), "eyg refused: the program was not run: parsing it answered exit 1, so its effects could not be checked.");
+});
+
+// The record is the part of a pass that survives as evidence: the wall it was given, the
+// model it ran on, its exit status, how many calls the tally counted. Only the session row
+// of a transcript carries a timestamp, so the wall comes from the harness and the transcript
+// proves only the sum of the calls' reported durations.
+test("a pass record carries the wall, the exit and the call count", () => {
+  const record = passRecord({
+    transcript: "/scratch/run.jsonl", rows, calls, counts,
+    persona: "personas/p/persona.md", model: "qwen3.8-flash-next-iq3_xxs",
+    capS: PASS_CAP_S, startedAt: "2026-11-29T00:00:00.000Z", endedAt: "2026-11-29T01:30:00.000Z",
+    exit: 143, killed: true, bytes: 1234,
+  });
+  assert.equal(record.cap_s, 5400, "the cap the harness gave the pass");
+  assert.equal(record.wall_s, 5400, "the harness's own clock");
+  assert.equal(record.pi_exit, 143);
+  assert.equal(record.killed_at_cap, true);
+  assert.equal(record.calls, 11, "the count the tally produced, not the model's summary");
+  assert.equal(record.tool_ms, sessionFacts(rows).toolMs, "the transcript's own sum of call durations");
+  assert.equal(record.started_at, "2026-11-29T00:00:00.000Z");
+});
+
+test("re-tallying a pass updates its row rather than adding a second one", () => {
+  const dir = mkdtempSync(join(process.env.TMPDIR || "/tmp", "persona-record-test-"));
+  const file = join(dir, "records.json");
+  try {
+    const first = passRecord({ transcript: "/scratch/a.jsonl", rows, calls, counts, capS: 2700, exit: 143, killed: true, bytes: 1, startedAt: "2026-11-27T00:00:00.000Z" });
+    const second = passRecord({ transcript: "/scratch/b.jsonl", rows, calls, counts, capS: 5400, exit: 0, killed: false, bytes: 2, startedAt: "2026-11-26T00:00:00.000Z" });
+    assert.equal(upsertRecord(file, first), 1);
+    assert.equal(upsertRecord(file, second), 2);
+    assert.equal(upsertRecord(file, { ...first, calls: 12 }), 2, "the same transcript is the same pass");
+    const written = JSON.parse(readFileSync(file, "utf8"));
+    assert.equal(written.length, 2);
+    assert.equal(written[0].transcript, "/scratch/b.jsonl", "oldest start first");
+    assert.equal(written.find((r) => r.transcript === "/scratch/a.jsonl").calls, 12);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

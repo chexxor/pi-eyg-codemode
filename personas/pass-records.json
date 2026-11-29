@@ -1,0 +1,22 @@
+{
+  "transcript": "/home/chexxor/Git/pi-eyg-codemode/.ai-work/personas/2026-11-29-todo-mari/project/run.jsonl",
+  "persona": "personas/2026-11-26-todo-mari/persona.md",
+  "project": "/home/chexxor/Git/pi-eyg-codemode/.ai-work/personas/2026-11-29-todo-mari/project",
+  "model": "qwen3.8-flash-next-iq3_xxs",
+  "provider": "strata-server",
+  "thinking": null,
+  "cap_s": 5400,
+  "started_at": "2026-11-29T10:33:06.994Z",
+  "ended_at": "2026-11-29T12:03:07.027Z",
+  "wall_s": 5400,
+  "tool_ms": 4247,
+  "pi_exit": 143,
+  "killed_at_cap": true,
+  "transcript_bytes": 227635,
+  "session_id": "01a226dd-9b9a-75c1-a80e-1a3b54599a48",
+  "calls": 6,
+  "counts": {
+    "performed": 3,
+    "info action": 3
+  }
+}
