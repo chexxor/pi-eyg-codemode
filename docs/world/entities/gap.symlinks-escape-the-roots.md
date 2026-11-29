@@ -8,7 +8,7 @@ verify: "grep -q '^superseded_by: host.refuses-symlink-paths' docs/world/entitie
 confidence: high
 sources: [host/guard.eyg, policies/agent-roots.eyg, bin/agent/refusal-probe.mjs, lib/render-helpers.mjs, test/fixtures/symlink-read-probe.eyg, test/fixtures/symlink-write-probe.eyg, test/fixtures/symlink-directory-probe.eyg, test/fixtures/search-walk.eyg, test/fixtures/self-write-probe.eyg, guides/eyg-surface.tsv, docs/world/entities/host.guard-boundary.md, docs/world/decisions/ADR-006-guard-in-package.md]
 supersedes: null
-superseded_by: null
+superseded_by: host.refuses-symlink-paths
 ---
 # Gap: a symlink standing inside a root reaches wherever it points
 
