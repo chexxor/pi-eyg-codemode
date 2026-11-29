@@ -59,7 +59,7 @@ host performs it.
   inside one `run` function) and `entry.eyg` (which imports the guard, the policy and the
   program, and writes the refusal record as its last line) into a scratch directory of its own and spawns
   `<binary> <mode> <entry.eyg>` - no shell in between, so quoting cannot be a route around
-  the checks (`runGuarded` in `extensions/eyg-codemode.ts:508`, its run spawn at
+  the checks (`runGuarded` in `extensions/eyg-codemode.ts:509`, its run spawn at
   `:558`).
 - The per-effect checks are a program this package ships: `host/guard.eyg` installs one
   `handle` clause per effect row of `guides/eyg-surface.tsv` and applies the policy around
@@ -67,21 +67,21 @@ host performs it.
   name has no host, so naming every effect is what makes the default a refusal (`build` in
   `host/guard.eyg:704`, `test/host-coverage.test.mjs`,
   `notes/pi-codemode-host-guard-contract.md`).
-- The model's own call type-checks that entry before the run starts: `<binary> check <entry.eyg>` on the same file, and only an `error: type mismatch` row stops the run (`entryCheckArguments` in `lib/render-helpers.mjs:510`, `ENTRY_CHECK_TIMEOUT_MS` in `extensions/eyg-codemode.ts:198`); a mis-shaped ask inside the guarded body otherwise spends the whole timeout printing nothing (`notes/pi-codemode-misshaped-ask.md`).
+- The model's own call type-checks that entry before the run starts: `<binary> check <entry.eyg>` on the same file, and only an `error: type mismatch` row stops the run (`entryCheckArguments` in `lib/render-helpers.mjs:510`, `ENTRY_CHECK_TIMEOUT_MS` in `extensions/eyg-codemode.ts:199`); a mis-shaped ask inside the guarded body otherwise spends the whole timeout printing nothing (`notes/pi-codemode-misshaped-ask.md`).
 - Policy resolution: the order is stated once, in the table "Which policy a call gets" in
   `guides/how-to-write-a-policy.md`, and it is one function - `resolvePolicy` in
   `lib/render-helpers.mjs:672`, used at `extensions/eyg-codemode.ts:772`. A slot that names no
   module is skipped, and when none names one the tool refuses rather than running unchecked. The
   call's `policy` argument sits outside that chain: it is
   honoured only when it names the policy the chain already chose or `NARROWEST_POLICY_FILE`
-  (`narrows` in `lib/render-helpers.mjs:649`, used at `:696`), and anything else comes back
-  `refusedArgument` (`extensions/eyg-codemode.ts:793`, and `:1505` for a child's policy).
+  (`narrows` in `lib/render-helpers.mjs:663`, used at `:696`), and anything else comes back
+  `refusedArgument` (`extensions/eyg-codemode.ts:794`, and `:1505` for a child's policy).
 - The binary is chosen by name, not by asking it what it can do: `EYG_CODEMODE_RUNNER` (an
   absolute path), else `eyg` on PATH - two places, no third (`runnerCandidates` in
   `lib/render-helpers.mjs:592`, used at `extensions/eyg-codemode.ts:840` and `:1546`). Nothing
   is asked of it but the mode word and a file this package wrote; a missing binary, or one with
   no such mode command, ends the call with one line naming the install and quoting the command
-  that was run (`runnerFailureLine` in `lib/render-helpers.mjs:603`).
+  that was run (`runnerFailureLine` in `lib/render-helpers.mjs:617`).
 - **Nothing here waits on a build of the language.** The installed CLI runs every call:
   `eyg --version` answers `eyg v0.1.0` and `eyg run <the entry this package writes>` runs the
   guard (`@measured 2026-11-22`), so what a shipped policy decides at runtime is re-runnable

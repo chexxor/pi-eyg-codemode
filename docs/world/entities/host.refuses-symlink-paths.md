@@ -16,7 +16,7 @@ superseded_by: null
 `lstat` or `realpath` effect (`guides/eyg-surface.tsv`, 23 effect rows), so a guard written in EYG
 cannot ask what a path *is*. The tool is JavaScript, so it can: `scanSymlinkPaths` in
 `lib/symlink-scan.mjs` walks the roots a call has and names every symbolic link under them, the
-tool writes that list into `ctx` as `links` (`contextLiteral` in `lib/render-helpers.mjs:397`), and
+tool writes that list into `ctx` as `links` (`contextLiteral` in `lib/render-helpers.mjs:452`), and
 `under_link` (`host/guard.eyg:220`) refuses any effect whose path is one of those links or sits
 under one. `shield` (`host/guard.eyg:234`) runs the same check for the four change effects, which
 is why a write through a link is refused before the policy rule is consulted.
