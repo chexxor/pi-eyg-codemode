@@ -2,13 +2,13 @@
 id: gap.unchecked-effect-ask-costs-the-cap
 type: entity
 owner: delegate
-status: current
-verified_at: 2026-11-28
+status: superseded
+verified_at: 2026-11-29
 verify: "grep -qF 'handle Hash(({algorithm, bytes}, resume)' host/guard.eyg && node bin/agent/misshape-probe.mjs --program test/fixtures/unchecked-ask-misshape-sign.eyg 2>&1 | grep -q '1 mis-shaped ask(s) named by the check' && node bin/agent/refusal-probe.mjs --program test/fixtures/unchecked-ask-wellshaped.eyg 2>&1 | grep -q 'the four unchecked effects answered'"
 confidence: high
 sources: [host/guard.eyg, notes/pi-codemode-unchecked-effect-pins.md, test/fixtures/unchecked-ask-misshape.eyg, test/fixtures/unchecked-ask-misshape-eygparse.eyg, test/fixtures/unchecked-ask-misshape-hash.eyg, test/fixtures/unchecked-ask-misshape-sign.eyg, test/fixtures/unchecked-ask-wellshaped.eyg, bin/agent/misshape-probe.mjs, bin/agent/refusal-probe.mjs, notes/pi-codemode-misshaped-ask.md, docs/world/entities/codemode.effect-surface.md, docs/world/traps.md]
 supersedes: null
-superseded_by: null
+superseded_by: codemode.effect-surface
 ---
 # Closed 2026-11-27: a wrong-shaped ask against an unchecked effect now costs a named row
 

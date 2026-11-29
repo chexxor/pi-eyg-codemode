@@ -299,8 +299,11 @@ function runPass(args) {
       persona, project, model: args.model, provider: args.provider, thinking: args.thinking,
       capS: cap / 1000, startedAt, endedAt: new Date().toISOString(), exit: code, killed, bytes: text.length,
     });
+    // A --record file is the tracked evidence: a pass updates its own row in the array
+    // rather than replacing the file, so re-tallying never loses an earlier pass.
     const recordPath = args.record ?? `${out}.meta.json`;
-    writeFileSync(recordPath, JSON.stringify(record, null, 2) + "\n");
+    if (args.record) upsertRecord(recordPath, record);
+    else writeFileSync(recordPath, JSON.stringify(record, null, 2) + "\n");
     printRecord(record, recordPath);
     printTally({ calls, counts }, out);
   });

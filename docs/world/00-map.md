@@ -51,7 +51,7 @@ nothing here reads it at run time, and this tree never writes outside itself.
 | doc-checks.mirrors | Two halves, one per failure mode of an offline documentation copy. | delegate | 2026-11-28 |
 | doc-checks.one-term | `bin/agent/doc-checks.mjs` holds this package's six prose checks, one name each: `one-term`, `citations`, `headings`, ... | delegate | 2026-11-28 |
 | gap.duplication-literals-in-prose | `notes/pi-eyg-codemode-policy-record-extension.md` stated the duplication as a number: "Of the non-comment lines of ... | delegate | 2026-11-28 |
-| gap.eval-mode-answers-no-value | `action: eval` answers `[]` for every program, whatever the program computes. | delegate | 2026-11-28 |
+| gap.eval-mode-answers-no-value | `action: eval` answers `[]` for every program, whatever the program computes. | delegate | 2026-11-29 |
 | gap.grant-polish-undecided | The mechanism is recorded and partly measured in `docs/world/entities/pi.session-grants.md`: a refusal carries the ask ... | delegate | 2026-11-28 |
 | gap.install-guides-name-no-policy | This page recorded the hole: neither install page at <https://eyg.run/guides> - `install-a-prebuilt-binary` and ... | delegate | 2026-11-28 |
 | gap.language-skill-home-undecided | `.pi/settings.json` declares the EYG language-skill pi package by path, one directory above this one (`@measured ... | delegate | 2026-11-28 |
@@ -62,7 +62,7 @@ nothing here reads it at run time, and this tree never writes outside itself.
 | gap.runner-release-lacks-policy | This page recorded the hole: the latest release the language repository serves is `gleam_cli-v0.1.0` (read from its ... | delegate | 2026-11-28 |
 | gap.surface-rows-name-no-argument | **Closed 2026-11-27** by `docs/world/entities/guides.surface-arg-shapes.md`: the last column of every effect row now ... | delegate | 2026-11-28 |
 | gap.symlinks-escape-the-roots | **Closed 2026-11-29** by `docs/world/entities/host.refuses-symlink-paths.md`: the tool names the links under the roots ... | delegate | 2026-11-29 |
-| gap.unchecked-effect-ask-costs-the-cap | The hole was this: the four effects no policy field decides - `DecodeJSON`, `EYGParse`, `Hash`, `Sign` - had guard ... | delegate | 2026-11-28 |
+| gap.unchecked-effect-ask-costs-the-cap | The hole was this: the four effects no policy field decides - `DecodeJSON`, `EYGParse`, `Hash`, `Sign` - had guard ... | delegate | 2026-11-29 |
 | gap.windows-is-undocumented | The language's prebuilt-install page (<https://eyg.run/guides/install-a-prebuilt-binary>, read as a copy here on ... | delegate | 2026-11-28 |
 | guides.index | `guides/` holds what an agent reads before writing EYG, and it is one set now: prose this package wrote, plus ... | delegate | 2026-11-28 |
 | guides.surface-arg-shapes | Every one of the 23 effect rows of `guides/eyg-surface.tsv` now ends with the argument that effect's ask carries and ... | delegate | 2026-11-28 |
@@ -103,11 +103,11 @@ nothing here reads it at run time, and this tree never writes outside itself.
 | ADR-005-grants-spawn-and-child-surface | ## Context Three mechanisms went in during 2026-11-20, each answering a different question the code could not answer ... | delegate | 2026-11-28 |
 | runbook.check-a-change | Costs are in `AGENTS.md`'s command table, dated where each was measured; they are not repeated here. | delegate | 2026-11-28 |
 | runbook.next-milestone | Each row is a claim whose `verify` still passes, which means the hole is still open. | delegate | 2026-11-28 |
-| runbook.persona-issue-triage | The experiment that produced these rows is recorded in `notes/pi-codemode-new-user-persona.md`: one fresh session, ... | delegate | 2026-11-28 |
+| runbook.persona-issue-triage | The experiment that produced these rows is recorded in `notes/pi-codemode-new-user-persona.md`: one fresh session, ... | delegate | 2026-11-29 |
 
 ## Where to look for a claim
 
-- entities: 50 · invariants: 4 · decisions: 7 · runbooks: 3 · traps: 103
-- suspect right now: doc-checks.citations, gap.symlinks-escape-the-roots
+- entities: 50 · invariants: 4 · decisions: 7 · runbooks: 3 · traps: 107
+- suspect right now: doc-checks.citations
 - re-check everything: `npm run world` · checks: `npm run world:lint` · regenerate this index: `npm run world:map`
 <!-- END GENERATED -->

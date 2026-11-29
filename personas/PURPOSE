@@ -1,3 +1,5 @@
 The persona prompts a fresh one-shot session is run on, one directory per persona with its
 `persona.md`. The transcripts each pass writes are parked untracked under `.ai-work/personas/`;
-`bin/agent/persona-run.mjs --transcript` tallies one of them.
+`pass-records.json` here is the tracked half of the evidence - the JSON array
+`bin/agent/persona-run.mjs --record` upserts one row per pass into, keyed by transcript path,
+oldest first, holding the cap it was given, its clock, its model, its exit and its tally.

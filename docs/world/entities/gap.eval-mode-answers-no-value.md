@@ -2,13 +2,13 @@
 id: gap.eval-mode-answers-no-value
 type: entity
 owner: delegate
-status: current
-verified_at: 2026-11-28
-verify: "test \"$(eyg eval test/fixtures/eval-shape.eyg 2>/dev/null)\" = \"3\" && grep -qF 'record: mode === \"eval\" ? null : recordPath' extensions/eyg-codemode.ts"
+status: superseded
+verified_at: 2026-11-29
+verify: "grep -q '^superseded_by: pi.eval-action' docs/world/entities/gap.eval-mode-answers-no-value.md && grep -q '^supersedes: gap.eval-mode-answers-no-value' docs/world/entities/pi.eval-action.md && node bin/agent/eval-entry-probe.mjs | grep -q 'eval answers 3 for'"
 confidence: high
 sources: [extensions/eyg-codemode.ts, lib/render-helpers.mjs, test/fixtures/eval-shape.eyg, notes/pi-codemode-new-user-persona.md, guides/tool-reference.md]
 supersedes: null
-superseded_by: null
+superseded_by: pi.eval-action
 ---
 # Gap: an `eval` call answers `[]`, so it cannot show a value or check a shape
 
