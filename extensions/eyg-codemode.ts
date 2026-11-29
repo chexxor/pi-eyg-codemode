@@ -91,6 +91,7 @@ import {
   entryCheckArguments,
   entryCheckMisshapeRows,
   misshapedAskRows,
+  parseFailureRefusal,
   DEPTH_ENV,
   describeGrant,
   describeRefusal,
@@ -1192,7 +1193,7 @@ export default function (pi: ExtensionAPI) {
       const parsed = await pi.exec(runner, parseArguments(code), { signal, timeout: PARSE_TIMEOUT_MS, cwd });
       if (parsed.code !== 0) {
         const why = [parsed.stdout, parsed.stderr].filter((text) => text !== "").join("\n").trim() || "no output";
-        return refuseToRun(`the program was not run: parsing it answered exit ${parsed.code}, so its effects could not be checked. ${why}`);
+        return refuseToRun(parseFailureRefusal({ code: parsed.code, output: why }));
       }
       let tree: unknown = null;
       try {

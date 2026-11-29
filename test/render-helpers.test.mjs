@@ -16,7 +16,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { surfaceDriftProblems } from "../bin/agent/gen-surface.mjs";
-import { argumentPolicyPath, bindingOrder, budgetRefusal, describeRefusal, entryCheckArguments, entryCheckMisshapeRows, grantStatusLine, configLines, policySlots, rootSlots, externBindings, bindingLocation, builtinErrors, misshapedAskRows, builtinHintRows, builtinRows, buildRegistry, callBudget, callLines, checkDeclaredEffects, CHILD_TOOL_ALLOWLIST, classifyProbeOutput, COLLAPSED_SOURCE_LINES, childAnswer, childArgv, childCalls, childEnvOverrides, childRefusalRows, childTools, describeGrant, EFFECT_ALLOWLIST_ENV, effectFieldsFor, effectLine, effectsUsed, effectfulBindingProblem, eygCallCount, eygSettings, findMetadata, fieldsOutside, formatDuration, grantEvents, GRANT_ENTRY, GENERATED_MARK, handledEffectLabels, handledEffectRefusal, parseArguments, VARIABLE_ENTRY, isUnder, LANGUAGE_DOCS, libraryAliases, MAX_CALLS_ENV, outsideRoot, prepareCallArguments, shippedPolicyPath, probeArguments, probeProgram, POLICY_FIELDS, referenceLines, refusalHints, replayGrants, replayVariables, resolvePolicy, resolveRoots, resultLines, ruleMappingEffects, rootsInside, runnerCandidates, runnerFailureLine, registryScopeLegend, scopeOwner, sessionDepth, spawnerPolicy, spawnerRoots, subagentCallLines, subagentResultRows, suggestGrant, surfaceFileLines, surfaceRows, SURFACE_FILE, eygStringLiteral, topLevelBindings, variableBindingPath, variableDir, variableEvents, variableImportProblems, variableModule, variableName, variablePrelude, VARIABLE_SCOPES, variableRows, variableWriteOutcomes, variableWriteProgram } from "../lib/render-helpers.mjs";
+import { argumentPolicyPath, bindingOrder, budgetRefusal, describeRefusal, entryCheckArguments, entryCheckMisshapeRows, grantStatusLine, configLines, policySlots, rootSlots, externBindings, bindingLocation, builtinErrors, misshapedAskRows, parseFailureRefusal, builtinHintRows, builtinRows, buildRegistry, callBudget, callLines, checkDeclaredEffects, CHILD_TOOL_ALLOWLIST, classifyProbeOutput, COLLAPSED_SOURCE_LINES, childAnswer, childArgv, childCalls, childEnvOverrides, childRefusalRows, childTools, describeGrant, EFFECT_ALLOWLIST_ENV, effectFieldsFor, effectLine, effectsUsed, effectfulBindingProblem, eygCallCount, eygSettings, findMetadata, fieldsOutside, formatDuration, grantEvents, GRANT_ENTRY, GENERATED_MARK, handledEffectLabels, handledEffectRefusal, parseArguments, VARIABLE_ENTRY, isUnder, LANGUAGE_DOCS, libraryAliases, MAX_CALLS_ENV, outsideRoot, prepareCallArguments, shippedPolicyPath, probeArguments, probeProgram, POLICY_FIELDS, referenceLines, refusalHints, replayGrants, replayVariables, resolvePolicy, resolveRoots, resultLines, ruleMappingEffects, rootsInside, runnerCandidates, runnerFailureLine, registryScopeLegend, scopeOwner, sessionDepth, spawnerPolicy, spawnerRoots, subagentCallLines, subagentResultRows, suggestGrant, surfaceFileLines, surfaceRows, SURFACE_FILE, eygStringLiteral, topLevelBindings, variableBindingPath, variableDir, variableEvents, variableImportProblems, variableModule, variableName, variablePrelude, VARIABLE_SCOPES, variableRows, variableWriteOutcomes, variableWriteProgram } from "../lib/render-helpers.mjs";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -1006,4 +1006,16 @@ test("action config: the rows that name the runner, the policy slot that chose i
   assert.ok(denyAll.some((line) => line.includes("may narrow to: deny-all - the policy argument names")), "narrowed to the narrowest policy the row offers only it");
   assert.ok(denyAll.some((line) => line.includes("roots in force: unset")), "an unset slot prints unset instead of an empty list");
   assert.ok(lines[lines.length - 1].includes("action \"effects\""), "the answer points at the action that states what a policy decides, which this answer does not");
+});
+
+// A parse failure is the refusal a model sees most often, and the CLI's own line names a
+// token, not a form. The refusal this package writes has to point at the place the forms
+// are listed, or the next call is another guess at the same syntax.
+test("a parse refusal names the action that prints the surface", () => {
+  const text = parseFailureRefusal({ code: 1, output: "error: expected `=` after let binding name at position 10293" });
+  assert.ok(text.includes("parsing it answered exit 1"), "the refusal says the program was not run and why");
+  assert.ok(text.includes('action: "reference"'), "the refusal points at the action that prints the surface");
+  assert.ok(text.includes(SURFACE_FILE), "the refusal names the surface file by path");
+  assert.ok(text.includes(LANGUAGE_DOCS), "the refusal names the syntax prose");
+  assert.equal(text.includes("perform"), false, "a refusal is not a program");
 });
