@@ -177,7 +177,7 @@ function runPass(args) {
   const persona = args.persona;
   const project = args.project;
   if (!persona || !project) {
-    console.log("persona-run: --persona <file> and --project <absolute dir>, or --transcript <run.jsonl>");
+    console.log("persona-run: --persona <file> and --project <absolute dir>, or --transcript <run.jsonl> (pass cap: --timeout <seconds>, default " + PASS_CAP_S + " s)");
     process.exit(2);
   }
   if (!project.startsWith("/")) {
@@ -197,7 +197,8 @@ function runPass(args) {
     return;
   }
 
-  console.log(`persona-run: starting a pass in ${project}; transcript to ${out}`);
+  const cap = Number(args.timeout ?? PASS_CAP_S) * 1000;
+  console.log(`persona-run: starting a pass in ${project}; transcript to ${out}; cap ${cap / 1000} s`);
   // stdin is "ignore", not the default "pipe": a spawn left with an open pipe stdin makes
   // pi wait for input it never gets, and the pass writes 0 bytes and no stderr (measured
   // 2026-11-28: stdin inherit 47107 bytes, stdin ignore 45256 bytes, stdin pipe 0 bytes).
@@ -210,7 +211,6 @@ function runPass(args) {
   writeFileSync(errPath, "");
   child.stdout.on("data", (c) => appendFileSync(out, c.toString("utf8")));
   child.stderr.on("data", (c) => appendFileSync(errPath, c.toString("utf8")));
-  const cap = Number(args.timeout ?? PASS_CAP_S) * 1000;
   const timer = setTimeout(() => {
     killed = true;
     console.log(`persona-run: the pass passed ${cap / 1000} s; killing it and tallying what it wrote`);
