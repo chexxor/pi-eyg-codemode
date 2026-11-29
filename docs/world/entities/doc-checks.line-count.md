@@ -3,7 +3,7 @@ id: doc-checks.line-count
 type: entity
 owner: delegate
 status: current
-verified_at: 2026-11-28
+verified_at: 2026-11-29
 verify: "node bin/agent/doc-checks.mjs line-count | grep -qx 'line-count: ok'"
 confidence: high
 sources: [bin/agent/doc-checks.mjs, test/doc-checks.test.mjs, notes/pi-eyg-codemode-policy-record-extension.md, docs/world/entities/gap.duplication-literals-in-prose.md]

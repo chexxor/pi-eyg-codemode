@@ -2,7 +2,7 @@
   {
     "transcript": ".ai-work/personas/2026-11-26-todo-mari/run.jsonl",
     "persona": "personas/2026-11-26-todo-mari/persona.md",
-    "project": "/home/chexxor/Git/pi-eyg-codemode/.ai-work/personas/2026-11-26-todo-mari/project",
+    "project": ".ai-work/personas/2026-11-26-todo-mari/project",
     "model": "qwen3.8-flash-next-iq3_xxs",
     "provider": null,
     "thinking": null,
@@ -28,7 +28,7 @@
   {
     "transcript": ".ai-work/personas/2026-11-27-todo-mari/run.jsonl",
     "persona": "personas/2026-11-26-todo-mari/persona.md",
-    "project": "/home/chexxor/Git/pi-eyg-codemode",
+    "project": ".",
     "model": "qwen3.8-flash-next-iq3_xxs",
     "provider": null,
     "thinking": null,
@@ -53,7 +53,7 @@
   {
     "transcript": ".ai-work/personas/2026-11-27-maintainer/run.jsonl",
     "persona": null,
-    "project": "/home/chexxor/Git/pi-eyg-codemode",
+    "project": ".",
     "model": "qwen3.8-flash-next-iq3_xxs",
     "provider": null,
     "thinking": null,
@@ -77,7 +77,7 @@
   {
     "transcript": ".ai-work/personas/2026-11-28-todo-mari/run.jsonl",
     "persona": "personas/2026-11-26-todo-mari/persona.md",
-    "project": "/home/chexxor/Git/pi-eyg-codemode/.ai-work/personas/2026-11-28-todo-mari/project",
+    "project": ".ai-work/personas/2026-11-28-todo-mari/project",
     "model": "qwen3.8-flash-next-iq3_xxs",
     "provider": null,
     "thinking": null,
@@ -102,7 +102,7 @@
   {
     "transcript": ".ai-work/personas/2026-11-28-maintainer/run.jsonl",
     "persona": null,
-    "project": "/home/chexxor/Git/pi-eyg-codemode/.ai-work/personas/2026-11-28-maintainer/project",
+    "project": ".ai-work/personas/2026-11-28-maintainer/project",
     "model": "qwen3.8-flash-next-iq3_xxs",
     "provider": null,
     "thinking": null,
@@ -127,7 +127,7 @@
   {
     "transcript": ".ai-work/personas/2026-11-29-todo-mari/project/run.jsonl",
     "persona": "personas/2026-11-26-todo-mari/persona.md",
-    "project": "/home/chexxor/Git/pi-eyg-codemode/.ai-work/personas/2026-11-29-todo-mari/project",
+    "project": ".ai-work/personas/2026-11-29-todo-mari/project",
     "model": "qwen3.8-flash-next-iq3_xxs",
     "provider": null,
     "thinking": null,

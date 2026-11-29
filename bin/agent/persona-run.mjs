@@ -31,7 +31,7 @@
 import { spawn } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 
 // What each eyg call turned out to be, in the order the checks apply. A call is one
 // thing: the first row that matches decides the bucket, so a run whose program both
@@ -153,12 +153,23 @@ function sessionFacts(rows) {
   return { sessionId: session.id ?? null, cwd: session.cwd ?? null, startedAt: session.timestamp ?? null, toolMs };
 }
 
+// A record is tracked in git, so it must not carry this machine's absolute paths: the
+// audit's tracked-file sweep greps every tracked file for `/home/<name>/` and fails on
+// one. A path under the package is stored relative to it; anything else is kept as given.
+const PACKAGE_ROOT = join(import.meta.dirname, "..", "..");
+function portablePath(path) {
+  if (!path) return null;
+  const rel = relative(PACKAGE_ROOT, path);
+  if (rel === "") return ".";
+  return rel.startsWith("..") ? path : rel;
+}
+
 function passRecord({ transcript, rows, counts, calls, persona, project, model, provider, thinking, capS, startedAt, endedAt, exit, killed, bytes }) {
   const fromTranscript = sessionFacts(rows);
   return {
-    transcript,
+    transcript: portablePath(transcript),
     persona: persona ?? null,
-    project: project ?? fromTranscript.cwd ?? null,
+    project: portablePath(project ?? fromTranscript.cwd ?? null),
     model: model ?? null,
     provider: provider ?? null,
     thinking: thinking ?? null,
@@ -182,7 +193,18 @@ function wallOf(start, end) {
 }
 
 // A record file is a JSON array of pass records, keyed by transcript, oldest first, so
-// re-tallying a pass updates its row instead of adding a second one.
+// re-tallying a pass updates its row instead of adding a second one. The fields a pass
+// can only know at the moment it ends (the cap it was given, its exit, whether the cap
+// killed it) are kept when a later re-tally has no way to know them.
+function mergeRecord(previous, next) {
+  if (!previous) return next;
+  const merged = { ...next };
+  for (const key of ["cap_s", "pi_exit", "killed_at_cap", "started_at", "model", "provider", "thinking", "persona", "project", "transcript_bytes", "session_id", "wall_s", "ended_at"]) {
+    if (merged[key] == null && previous[key] != null) merged[key] = previous[key];
+  }
+  return merged;
+}
+
 function upsertRecord(filePath, record) {
   let records = [];
   if (existsSync(filePath)) {
@@ -194,7 +216,7 @@ function upsertRecord(filePath, record) {
     }
   }
   const at = records.findIndex((r) => r.transcript === record.transcript);
-  if (at >= 0) records[at] = record;
+  if (at >= 0) records[at] = mergeRecord(records[at], record);
   else records.push(record);
   records.sort((a, b) => String(a.started_at ?? "").localeCompare(String(b.started_at ?? "")));
   writeFileSync(filePath, JSON.stringify(records, null, 2) + "\n");
