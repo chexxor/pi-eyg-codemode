@@ -17,6 +17,12 @@
     "reserveTokens": 32768,
     "keepRecentTokens": 20000
   },
+  "httpIdleTimeoutMs": 1800000,
+  "retry": {
+    "provider": {
+      "timeoutMs": 1800000
+    }
+  },
   "defaultTools": [
     "read",
     "edit",

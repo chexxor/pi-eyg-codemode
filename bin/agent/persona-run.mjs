@@ -10,7 +10,7 @@
 //
 //   node bin/agent/persona-run.mjs --persona <persona.md> --project <abs dir> \
 //       [--model <name>] [--provider <name>] [--thinking <low|medium|high>] \
-//       [--timeout <seconds>] [--out <run.jsonl>]
+//       [--timeout <seconds>] [--out <run.jsonl>]   // default cap 5400 s, see PASS_CAP_S
 //   node bin/agent/persona-run.mjs --transcript <run.jsonl>     tally a pass already run
 //   node bin/agent/persona-run.mjs --transcript <after.jsonl> --compare <before.jsonl>
 //
@@ -37,6 +37,13 @@ import { join } from "node:path";
 // version of this tally searched the whole answer and counted a call that printed this
 // package's own skill page as a timeout, because that page says "timed out after"
 // (measured 2026-11-28 against the archived persona transcripts).
+// The wall a pass is allowed, in seconds. Every provider this workspace calls is a model
+// server on this machine, so a pass's wall is generation on this box, not a network round
+// trip: one one-word reply takes 25.5 s and a 21-call pass was still going at 2700 s
+// (@measured 2026-11-29 by `time pi --print --no-context-files --tools "" "Reply with
+// exactly the word: ok"` and by the harness log of the 2026-11-28 passes).
+const PASS_CAP_S = 5400;
+
 const BUCKETS = [
   ["info action", (text, args) => ["config", "effects", "reference", "list_functions", "describe_function"].includes(args.action)],
   ["parse refusal", (text) => /parsing it answered exit 1/.test(statusLine(text))],
@@ -194,6 +201,7 @@ function runPass(args) {
   // stdin is "ignore", not the default "pipe": a spawn left with an open pipe stdin makes
   // pi wait for input it never gets, and the pass writes 0 bytes and no stderr (measured
   // 2026-11-28: stdin inherit 47107 bytes, stdin ignore 45256 bytes, stdin pipe 0 bytes).
+  let killed = false;
   const child = spawn("pi", [...argv, prompt], { cwd: project, stdio: ["ignore", "pipe", "pipe"] });
   // Stream, do not buffer: pi writes the JSONL as it goes, and a pass killed by the cap
   // still leaves a transcript talliable up to the call it reached.
@@ -202,15 +210,16 @@ function runPass(args) {
   writeFileSync(errPath, "");
   child.stdout.on("data", (c) => appendFileSync(out, c.toString("utf8")));
   child.stderr.on("data", (c) => appendFileSync(errPath, c.toString("utf8")));
-  const cap = Number(args.timeout ?? 900) * 1000;
+  const cap = Number(args.timeout ?? PASS_CAP_S) * 1000;
   const timer = setTimeout(() => {
-    console.log(`persona-run: the pass passed ${Number(args.timeout ?? 900)} s; killing it and tallying what it wrote`);
+    killed = true;
+    console.log(`persona-run: the pass passed ${cap / 1000} s; killing it and tallying what it wrote`);
     child.kill();
   }, cap);
   child.on("close", (code) => {
     clearTimeout(timer);
     const text = readFileSync(out, "utf8");
-    console.log(`persona-run: pi exit ${code}, ${text.length} bytes of transcript`);
+    console.log(`persona-run: pi exit ${code}, ${killed ? "killed at the cap" : "finished under the cap"}, ${text.length} bytes of transcript`);
     printTally(tally(parseJsonl(text)), out);
   });
 }
