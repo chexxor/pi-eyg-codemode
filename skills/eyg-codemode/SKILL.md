@@ -55,7 +55,12 @@ on its value, as the last two lines above do.
 - `match` arms: the first arm takes no leading `|`, an arm after it takes none either, and the only arm
   that carries a `|` is the **catch-all**, written `| (name) -> { ... }`. `_ -> { ... }` is not a
   pattern, and a constructor arm written `| Error(_) -> { ... }` fails with `unexpected ->` at the
-  arrow, which reads like a broken arm rather than a stray pipe. A program must end with an
+  arrow, which reads like a broken arm rather than a stray pipe.
+
+- A function literal takes no type annotations and its body is a block, so a step for a higher-order
+  builtin is written in one line: `let double = (n) -> { !int_add(n, n) }` and
+  `let sum = !list_fold([1, 2, 3], 0, (item, acc) -> { !int_add(item, acc) })`. Without the braces the
+  entry check answers `expected `->` followed by `{` in function definition` before anything runs. A program must end with an
   expression: a trailing `let` is a parse error in the file this tool writes, and the error names
   that file rather than your program.
 
