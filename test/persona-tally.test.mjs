@@ -69,11 +69,11 @@ test("a pass record carries the wall, the exit and the call count", () => {
   const record = passRecord({
     transcript: "/scratch/run.jsonl", rows, calls, counts,
     persona: "personas/p/persona.md", model: "qwen3.8-flash-next-iq3_xxs",
-    capS: PASS_CAP_S, startedAt: "2026-11-29T00:00:00.000Z", endedAt: "2026-11-29T01:30:00.000Z",
+    capS: PASS_CAP_S, startedAt: "2026-11-29T00:00:00.000Z", endedAt: "2026-11-29T05:00:00.000Z",
     exit: 143, killed: true, bytes: 1234,
   });
-  assert.equal(record.cap_s, 5400, "the cap the harness gave the pass");
-  assert.equal(record.wall_s, 5400, "the harness's own clock");
+  assert.equal(record.cap_s, PASS_CAP_S, "the cap the harness gave the pass");
+  assert.equal(record.wall_s, PASS_CAP_S, "the harness's own clock");
   assert.equal(record.pi_exit, 143);
   assert.equal(record.killed_at_cap, true);
   assert.equal(record.calls, 11, "the count the tally produced, not the model's summary");

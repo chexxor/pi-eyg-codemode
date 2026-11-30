@@ -145,5 +145,29 @@
       "performed": 3,
       "info action": 3
     }
+  },
+  {
+    "transcript": ".ai-work/personas/2026-11-29-todo-mari-rerun/project/run.jsonl",
+    "persona": "personas/2026-11-26-todo-mari/persona.md",
+    "project": ".ai-work/personas/2026-11-29-todo-mari-rerun/project",
+    "model": "strata-server/qwen3.8-flash-next-iq3_xxs",
+    "provider": null,
+    "thinking": null,
+    "cap_s": 18000,
+    "started_at": "2026-11-29T22:09:02.137Z",
+    "ended_at": "2026-11-30T00:03:47.948Z",
+    "wall_s": 6886,
+    "tool_ms": 21270,
+    "pi_exit": 0,
+    "killed_at_cap": false,
+    "transcript_bytes": 9126016,
+    "session_id": "01a2295a-bcb8-707c-9684-1bf6818f73bb",
+    "calls": 62,
+    "counts": {
+      "info action": 4,
+      "performed": 28,
+      "parse refusal": 20,
+      "type mismatch": 10
+    }
   }
 ]

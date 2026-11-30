@@ -79,6 +79,26 @@ source because nothing in the answer it got says where that parameter goes.
 Read as a whole: the argument-shape and empty-answer frictions the four fixes targeted stopped
 happening, and what a new session spends its calls on is now syntax it has to guess.
 
+## The pass that ran to its end, 2026-11-29
+
+The to-do persona run again with the wall the local server needs: `--timeout 18000`, model
+`strata-server/qwen3.8-flash-next-iq3_xxs`, scratch project written by `bin/agent/new-project.mjs`.
+It finished - `pi exit 0`, not a cap kill - in 6886 s of wall with 62 calls, of which 21270 ms
+were tool time. `personas/pass-records.json` carries that row, and
+`node bin/agent/persona-run.mjs --transcript .ai-work/personas/2026-11-29-todo-mari-rerun/project/run.jsonl`
+re-counts it.
+
+| persona | pass | calls | performed | parse refusal | type mismatch | guard refusal | timeout |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| todo | 2026-11-29, under the 18000 s wall | 62 | 28 (45%) | 20 (32%) | 10 (16%) | 0 | 0 |
+
+Against the same persona's earlier passes the shares move the way the fixes aimed at: no call
+hits the 30 s wall, no eval call prints nothing, and every type mismatch is answered by a row of
+`guides/eyg-surface.tsv`. The longer pass had room to show two frictions the capped ones did not:
+two invented builtins (`!list_to_string`, `!f`), and one call whose answer reads as a crash -
+`error: unhandled effect Run("node index.js list")` - because the persona's task is to write a CLI
+and check it, and EYG has no effect that runs a command.
+
 ## The maintainer persona
 
 Dana, a maintainer of an existing JavaScript repo (`personas/2026-11-27-maintainer/persona.md`),

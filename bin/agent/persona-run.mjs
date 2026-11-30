@@ -10,7 +10,7 @@
 //
 //   node bin/agent/persona-run.mjs --persona <persona.md> --project <abs dir> \
 //       [--model <name>] [--provider <name>] [--thinking <low|medium|high>] \
-//       [--timeout <seconds>] [--out <run.jsonl>] [--record <path>]   // cap 5400 s, see PASS_CAP_S
+//       [--timeout <seconds>] [--out <run.jsonl>] [--record <path>]   // cap PASS_CAP_S, 18000 s
 //   node bin/agent/persona-run.mjs --transcript <run.jsonl> [--record <path>] \
 //       [--persona <p> --model <m> --timeout <cap s> --exit <n> --killed true|false]
 //   node bin/agent/persona-run.mjs --transcript <after.jsonl> --compare <before.jsonl>
@@ -45,10 +45,13 @@ import { join, relative } from "node:path";
 // (measured 2026-11-28 against the archived persona transcripts).
 // The wall a pass is allowed, in seconds. Every provider this workspace calls is a model
 // server on this machine, so a pass's wall is generation on this box, not a network round
-// trip: one one-word reply takes 25.5 s and a 21-call pass was still going at 2700 s
-// (@measured 2026-11-29 by `time pi --print --no-context-files --tools "" "Reply with
-// exactly the word: ok"` and by the harness log of the 2026-11-28 passes).
-const PASS_CAP_S = 5400;
+// trip: one one-word reply takes 25.5-57.8 s and the to-do persona that finished spent 6886 s
+// of wall on 62 calls whose runs totalled 21270 ms (@measured 2026-11-29 by
+// `node bin/agent/persona-run.mjs --persona personas/2026-11-26-todo-mari/persona.md
+// --project <scratch> --model strata-server/qwen3.8-flash-next-iq3_xxs --timeout 18000`
+// and the record it wrote in `personas/pass-records.json`). A cap under that wall kills the
+// pass before it settles, which is what the 2700 s and 5400 s caps did.
+const PASS_CAP_S = 18000;
 
 const BUCKETS = [
   ["info action", (text, args) => ["config", "effects", "reference", "list_functions", "describe_function"].includes(args.action)],
@@ -215,7 +218,8 @@ function upsertRecord(filePath, record) {
       console.log(`persona-run: ${filePath} is not a JSON array of records; rewriting it`);
     }
   }
-  const at = records.findIndex((r) => r.transcript === record.transcript);
+  const key = portablePath(record.transcript);
+  const at = records.findIndex((r) => portablePath(r.transcript) === key);
   if (at >= 0) records[at] = mergeRecord(records[at], record);
   else records.push(record);
   records.sort((a, b) => String(a.started_at ?? "").localeCompare(String(b.started_at ?? "")));

@@ -118,8 +118,10 @@ host performs it.
   `time pi --print --no-context-files --tools "" "Reply with exactly the word: ok"``: 25.5 s for
   one one-word reply on `strata-server/qwen3.8-flash-next-iq3_xxs`). This project's
   `.pi/settings.json` sets `httpIdleTimeoutMs` and `retry.provider.timeoutMs` to 1800000 ms for
-  that, and `bin/agent/persona-run.mjs` defaults a pass cap to 5400 s; the package's own caps
-  (120 s per `eyg` call, 300 s per subagent) stay as they are for every other install.
+  that, and `bin/agent/persona-run.mjs` defaults a pass cap to 18000 s; the package's own caps
+  (120 s per `eyg` call, 300 s per subagent) stay as they are for every other install. The
+  to-do persona that ran under that wall finished in 6886 s with 62 calls and 21270 ms of tool
+  time (`@measured 2026-11-29 by the record `personas/pass-records.json` holds for that pass`).
 
 ## The commands a session runs here, and what each costs
 
@@ -134,7 +136,7 @@ host performs it.
 | `node bin/agent/check-variable-shapes.mjs` (generates a kept binding's text and runs it through the CLI on PATH, with no policy module loaded) | 0.40 s wall, eleven rows | 2026-11-22 |
 | `node bin/agent/new-project.mjs /abs/dir` (writes the one `.pi/settings.json` a scratch project needs; refuses a relative directory and a project that already has one) | 0.04 s wall | 2026-11-25 |
 | `node bin/agent/persona-run.mjs --transcript <run.jsonl>` (tally one persona pass already on disk; `--compare <older.jsonl>` prints the delta) | 0.11 s wall, offline | 2026-11-28 |
-| `node bin/agent/persona-run.mjs --persona <persona.md> --project /abs/dir --model <provider/name> --timeout <seconds>` (one fresh pass, then its tally; the cap defaults to 5400 s) | the model must be the model the server serves - `pi --list-models` lists names it answers 404 for, the default model hangs, and a bare name is ambiguous across providers; 74 min wall for the 38-call pass the cap killed, so budget it and run it in the background | 2026-11-28 |
+| `node bin/agent/persona-run.mjs --persona <persona.md> --project /abs/dir --model <provider/name> --timeout <seconds>` (one fresh pass, then its tally; the cap defaults to 18000 s) | the model must be the model the server serves - `pi --list-models` lists names it answers 404 for, the default model hangs, and a bare name is ambiguous across providers; 115 min wall for the 62-call pass that finished under the cap, so budget it and run it in the background | 2026-11-29 |
 | `time pi --print --no-context-files --tools "" "Reply with exactly the word: ok"` (one round trip, the wall a session's calls are built from) | 25.5 s wall for a one-word reply | 2026-11-29 |
 | `pi --print --mode json --tools eyg <prompt>` (one fresh session) | 440 s wall for three `eyg` calls - the wall is generation, not the calls, so budget for the task's calls and run it in the background | 2026-11-23 |
 | `for f in policies/*.eyg libraries/*.eyg host/*.eyg; do eyg check "$f"; done` (the audit's `shipped EYG modules check` row) | 0.65 s wall | 2026-11-22 |
