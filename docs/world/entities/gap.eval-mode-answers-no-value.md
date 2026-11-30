@@ -3,7 +3,7 @@ id: gap.eval-mode-answers-no-value
 type: entity
 owner: delegate
 status: superseded
-verified_at: 2026-11-29
+verified_at: 2026-11-30
 verify: "grep -q '^superseded_by: pi.eval-action' docs/world/entities/gap.eval-mode-answers-no-value.md && grep -q '^supersedes: gap.eval-mode-answers-no-value' docs/world/entities/pi.eval-action.md && node bin/agent/eval-entry-probe.mjs | grep -q 'eval answers 3 for'"
 confidence: high
 sources: [extensions/eyg-codemode.ts, lib/render-helpers.mjs, test/fixtures/eval-shape.eyg, notes/pi-codemode-new-user-persona.md, guides/tool-reference.md]
