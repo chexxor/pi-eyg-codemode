@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { mkdtempSync, rmSync } from "node:fs";
 
-import { parseJsonl, tally, statusLine, toolText, evalPrintedNothing, FRICTIONS, passRecord, sessionFacts, upsertRecord, PASS_CAP_S } from "../bin/agent/persona-run.mjs";
+import { parseJsonl, tally, statusLine, toolText, evalPrintedNothing, FRICTIONS, passRecord, sessionFacts, upsertRecord, PASS_CAP_S, askedEffects, refusedEffects, performedEffects, snake, sessionArgv, providerErrors } from "../bin/agent/persona-run.mjs";
 
 const fixture = readFileSync(join(import.meta.dirname, "fixtures", "persona-run.jsonl"), "utf8");
 const rows = parseJsonl(fixture);
@@ -54,6 +54,52 @@ test("a refusal that names no path is not a path outside the roots", () => {
   const outsideRoots = FRICTIONS.find(([name]) => name === "a path outside the roots")[1];
   assert.equal(outsideRoots(envRefusal), false, "`refused: env under <policy>` names no path");
   assert.equal(outsideRoots(textOf("c7")), true, "`refused: write_file at /tmp/...` does");
+});
+
+test("a pass that never started is not a clean pass", () => {
+  const rows = parseJsonl([
+    JSON.stringify({ type: "session", id: "s", cwd: "/p", timestamp: "2026-11-30T00:00:00.000Z" }),
+    JSON.stringify({ type: "message_end", message: { role: "assistant", content: [], stopReason: "error", errorMessage: "404: the model is not loaded" } }),
+    JSON.stringify({ type: "agent_settled", aborted: false }),
+  ].join("\n"));
+  const { calls, counts, surface } = tally(rows);
+  assert.equal(calls.length, 0, "no tool call was made");
+  const record = passRecord({ transcript: "/p/run.jsonl", rows, calls, counts, surface, exit: 0, killed: false });
+  assert.equal(record.provider_errors, 1, "pi exited 0, so the transcript's error row is the only evidence");
+  assert.equal(providerErrors(rows), 1);
+});
+
+test("the tools a persona session gets are the tools the harness names", () => {
+  assert.deepStrictEqual(sessionArgv({}), ["--print", "--mode", "json", "--approve", "--no-context-files", "--tools", "eyg"], "a pass with no --tools still gets only eyg");
+  assert.deepStrictEqual(
+    sessionArgv({ tools: "eyg, eyg_subagent", model: "strata/qwen3.8-flash-next-iq3_xxs" }),
+    ["--print", "--mode", "json", "--approve", "--no-context-files", "--tools", "eyg,eyg_subagent", "--model", "strata/qwen3.8-flash-next-iq3_xxs"],
+    "a persona meant to reach the spawner has to name it, and the list is joined for pi",
+  );
+});
+
+test("an effect is asked, refused or performed, and an invented name is none of them", () => {
+  const code = "let a = perform WriteFile({path: \"/work/a\"})\nlet b = perform AppendFile({path: \"/work/log\", contents: !string_to_binary(\"x\")})\nperform Run({command: \"ls\"})";
+  assert.deepStrictEqual(askedEffects(code), ["WriteFile", "AppendFile", "Run"], "the program's own perform lines are the whole of what it could do");
+  const answer = "eyg run: ran in 0.5 s wall\nlog written\nthe guard refused 1 effect(s) the program did not report: write_file at /work/a\nrefused: write_file at /work/a under /pkg/policies/agent-roots.eyg";
+  assert.deepStrictEqual(refusedEffects(answer), ["write_file"], "the record names the effect the guard answered instead of performing");
+  assert.deepStrictEqual(performedEffects(code, answer, "performed"), ["AppendFile"], "asked and not refused; Run is a name the guard does not host, so it is not performed");
+  assert.deepStrictEqual(performedEffects(code, "eyg refused: the program was not run: parsing it answered exit 1", "parse refusal"), [], "a call the tool never ran asks nothing");
+  assert.equal(snake("ReadDirectory"), "read_directory", "the CamelCase effect and the policy's field are the same effect");
+});
+
+test("the tally records which part of the surface a pass touched", () => {
+  const rows = parseJsonl([
+    JSON.stringify({ type: "tool_execution_start", toolCallId: "a", toolName: "eyg", args: { code: "perform AppendFile({path: \"/work/log\", contents: !string_to_binary(\"x\")})", extern: "workspace" } }),
+    JSON.stringify({ type: "tool_execution_end", toolCallId: "a", result: { content: [{ text: "eyg run: ran in 0.4 s wall" }] } }),
+    JSON.stringify({ type: "tool_execution_start", toolCallId: "b", toolName: "eyg_subagent", args: { task: "read the subtree", max_calls: 3 } }),
+    JSON.stringify({ type: "tool_execution_end", toolCallId: "b", result: { content: [{ text: "child made 1 eyg call" }] } }),
+  ].join("\n"));
+  const { surface } = tally(rows);
+  assert.deepStrictEqual(surface.effects, ["AppendFile"]);
+  assert.deepStrictEqual(surface.tools, ["eyg", "eyg_subagent"]);
+  assert.equal(surface.extern_keeps, 1);
+  assert.equal(surface.subagent_calls, 1);
 });
 
 test("a call the tool never ran is all the tool's words", () => {

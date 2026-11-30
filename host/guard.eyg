@@ -709,6 +709,9 @@ let with_eyg_parse = (cont) -> {
 let with_hash = (cont) -> {
   handle Hash(({algorithm, bytes}, resume) -> {
     let _ = !binary_size(bytes)
+    let _ = match algorithm {
+      SHA256({}) -> { {} }
+    }
     let reply = perform Hash({algorithm: algorithm, bytes: bytes})
     resume(reply)
   }, cont)

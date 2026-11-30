@@ -1687,9 +1687,17 @@ export default function (pi: ExtensionAPI) {
       const binary = typeof process.env.EYG_CODEMODE_PI === "string" && process.env.EYG_CODEMODE_PI !== "" ? process.env.EYG_CODEMODE_PI : "pi";
       const wantedSeconds = params.timeout ?? SUBAGENT_DEFAULT_TIMEOUT_S;
       const timeout = Math.min(Math.max(Math.trunc(wantedSeconds * 1000), MIN_TIMEOUT_MS), SUBAGENT_MAX_TIMEOUT_S * 1000);
+      // The child's model is the session's model, qualified with its provider. A bare id
+      // is ambiguous when two authenticated providers serve the same name, and pi answers
+      // the spawn with `Model "x" is ambiguous across providers` - the child writes no
+      // transcript and the parent sees `exit 1` in a second (@measured 2026-11-30 by three
+      // `eyg_subagent` calls in the delegator persona pass).
+      const model = ctx.model && typeof ctx.model.id === "string"
+        ? (typeof ctx.model.provider === "string" && ctx.model.provider !== "" ? `${ctx.model.provider}/${ctx.model.id}` : ctx.model.id)
+        : null;
       const argv = childArgv({
         task,
-        model: ctx.model && typeof ctx.model.id === "string" ? ctx.model.id : null,
+        model,
         trusted: typeof ctx.isProjectTrusted === "function" ? ctx.isProjectTrusted() : false,
         tools: given.tools,
       });
@@ -1735,8 +1743,11 @@ export default function (pi: ExtensionAPI) {
       }
       const durationMs = Date.now() - startedAt;
       const duration = formatDuration(durationMs);
+      // A killed child writes no final message, so the status line is the only thing the
+      // parent has: it names the two levers, since the default wall is what usually stops a
+      // child that was given more calls than it could spend in it.
       const status = result.killed
-        ? `timed out after ${Math.round(timeout / 1000)} s in ${duration} wall`
+        ? `timed out after ${Math.round(timeout / 1000)} s in ${duration} wall, so the child wrote no final message: name a larger timeout (at most ${SUBAGENT_MAX_TIMEOUT_S} s) or a smaller task on the next spawn`
         : result.code === 0
           ? `answered in ${duration} wall`
           : `exit ${result.code} in ${duration} wall`;

@@ -56,6 +56,7 @@ nothing here reads it at run time, and this tree never writes outside itself.
 | gap.install-guides-name-no-policy | This page recorded the hole: neither install page at <https://eyg.run/guides> - `install-a-prebuilt-binary` and ... | delegate | 2026-11-30 |
 | gap.language-skill-home-undecided | `.pi/settings.json` declares the EYG language-skill pi package by path, one directory above this one (`@measured ... | delegate | 2026-11-30 |
 | gap.one-host-check-not-transitive | Boundary fact 7 of `docs/world/entities/host.guard-boundary.md` refuses a program whose parse names a `handle` clause. | delegate | 2026-11-30 |
+| gap.persona-effect-coverage | `bin/agent/persona-coverage.mjs` unions every effect performed across the recorded persona passes and subtracts it from ... | delegate | 2026-11-30 |
 | gap.policy-record-extension | `guides/how-to-write-a-policy.md` tells an operator to copy the shipped policy nearest what they need and change the ... | delegate | 2026-11-30 |
 | gap.policy-runner-not-on-main | The one-shot run with a policy module that this package used to start is not in the language repository's `main` as ... | delegate | 2026-11-30 |
 | gap.roots-have-no-config-file | This page recorded the hole: the roots in force were the session working directory or `EYG_ALLOWED_ROOTS`, ... | delegate | 2026-11-30 |
@@ -73,6 +74,7 @@ nothing here reads it at run time, and this tree never writes outside itself.
 | notes.format | `notes/` is where trade-offs go when they are not clear from the code: one file per subject, `name:`, `description:` ... | delegate | 2026-11-30 |
 | overlay.agent-harness | Overlay is the EYG repository's own agent. | delegate | 2026-11-30 |
 | overlay.policy-rules | A running EYG program is stopped at every effect before the host performs it, and a user-supplied function decides. | delegate | 2026-11-30 |
+| personas.coverage-gap | `bin/agent/persona-coverage.mjs` measures a persona pass against the package's own source: the effect rows of ... | delegate | 2026-11-30 |
 | pi.codemode-tool | This workspace **is** the package: `pi list` (2026-11-18) resolves the declaration `..` in `.pi/settings.json` to this ... | delegate | 2026-11-30 |
 | pi.config-action | `action: "config"` (`code: ""`) prints the configuration of the call that would come next: the runner candidate and ... | delegate | 2026-11-30 |
 | pi.eval-action | `action: eval` answers what the program computed, not what the guard refused. | delegate | 2026-11-30 |
@@ -107,7 +109,7 @@ nothing here reads it at run time, and this tree never writes outside itself.
 
 ## Where to look for a claim
 
-- entities: 50 · invariants: 4 · decisions: 7 · runbooks: 3 · traps: 107
+- entities: 52 · invariants: 4 · decisions: 7 · runbooks: 3 · traps: 110
 - suspect right now: doc-checks.citations
 - re-check everything: `npm run world` · checks: `npm run world:lint` · regenerate this index: `npm run world:map`
 <!-- END GENERATED -->

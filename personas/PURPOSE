@@ -2,4 +2,15 @@ The persona prompts a fresh one-shot session is run on, one directory per person
 `persona.md`. The transcripts each pass writes are parked untracked under `.ai-work/personas/`;
 `pass-records.json` here is the tracked half of the evidence - the JSON array
 `bin/agent/persona-run.mjs --record` upserts one row per pass into, keyed by transcript path,
-oldest first, holding the cap it was given, its clock, its model, its exit and its tally.
+oldest first, holding the cap it was given, its clock, its model, its exit, its tally and which
+part of the tool's surface the pass touched (effects performed, actions used, tools registered,
+`extern` keeps, subagent spawns).
+
+Each persona is written to drive a different part of the codepath: the to-do persona reads and
+writes files, the maintainer persona edits an existing repo in place, and
+`2026-11-30-delegator` delegates the reading to `eyg_subagent` and keeps a helper binding for
+the next call - the spawner and the kept-state scopes no earlier pass reached.
+
+`bin/agent/persona-coverage.mjs` reads this file and prints, against the effect rows of
+`guides/eyg-surface.tsv` and the tools and actions the extension registers, which parts of the
+surface no recorded pass has touched.

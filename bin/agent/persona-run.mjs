@@ -10,7 +10,7 @@
 //
 //   node bin/agent/persona-run.mjs --persona <persona.md> --project <abs dir> \
 //       [--model <name>] [--provider <name>] [--thinking <low|medium|high>] \
-//       [--timeout <seconds>] [--out <run.jsonl>] [--record <path>]   // cap PASS_CAP_S, 18000 s
+//       [--timeout <seconds>] [--out <run.jsonl>] [--record <path>] [--tools eyg,eyg_subagent]   // cap PASS_CAP_S, 18000 s
 //   node bin/agent/persona-run.mjs --transcript <run.jsonl> [--record <path>] \
 //       [--persona <p> --model <m> --timeout <cap s> --exit <n> --killed true|false]
 //   node bin/agent/persona-run.mjs --transcript <after.jsonl> --compare <before.jsonl>
@@ -32,6 +32,17 @@ import { spawn } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
+
+// Everything this script counts is inside the package: the records it writes are tracked and
+// carry no machine's absolute path, and the universe of effects it measures coverage against
+// is the surface file the tool prints its reference from. A refusal is only counted for a
+// name the package actually names, so `eyg refused: the program was not run` is not an effect
+// refusal.
+const PACKAGE_ROOT = join(import.meta.dirname, "..", "..");
+const EFFECT_NAMES = readFileSync(join(PACKAGE_ROOT, "guides", "eyg-surface.tsv"), "utf8")
+  .split("\n")
+  .filter((row) => row.startsWith("effect\t"))
+  .map((row) => row.split("\t")[1]);
 
 // What each eyg call turned out to be, in the order the checks apply. A call is one
 // thing: the first row that matches decides the bucket, so a run whose program both
@@ -65,6 +76,81 @@ const BUCKETS = [
 // The first line of the answer is the tool naming what happened to the call.
 function statusLine(text) {
   return text.split("\n")[0] ?? "";
+}
+
+// A call that reached the guard ran; a parse refusal or a type mismatch is the tool
+// refusing to run the program at all, so an effect named inside it was never asked.
+const RAN_BUCKETS = new Set(["performed", "guard refusal", "timeout", "other"]);
+
+// The effects a program asked the guard to perform: `perform Name(`. `perform` is the
+// only way a program touches the outside world, so the ask is the whole of what a call
+// could have done.
+function askedEffects(code) {
+  const found = new Set();
+  for (const match of String(code ?? "").matchAll(/perform\s+([A-Z][A-Za-z]*)\s*\(/g)) found.add(match[1]);
+  return [...found];
+}
+
+// A refusal names an effect in its lower_snake form, on its own line: `write_file denied by
+// policy: /tmp/x`, `refused: env under <policy>`, `search denied by policy: /abs/root`. Those
+// lines are not caught by TOOL_LINE, so the record is the tool's lines plus them.
+function refusalLines(text) {
+  return toolText(text)
+    .split("\n")
+    .filter((line) => TOOL_LINE.test(line) || /^[a-z_]+ (denied|refused) by policy/.test(line))
+    .join("\n");
+}
+
+function refusedEffects(text) {
+  const record = refusalLines(text);
+  return EFFECT_NAMES.map((name) => snake(name)).filter((name) => new RegExp(`(^|[^a-z_])${name} (denied|refused) by policy|refused: ${name}([^a-z_]|$)`).test(record));
+}
+
+// `WriteFile` is `write_file` in the guard's refusal line: an effect's CamelCase name and the
+// policy's lower_snake field are the same effect, so the tally has to translate one to the other.
+function snake(name) {
+  return name.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase();
+}
+
+// Effects this call reached the guard for: asked, not answered by a refusal, and a name the
+// package's guard actually names - `perform Run(` is a name a model invented, and EYG answers
+// it with `unhandled effect`, so counting it as performed would report a call that did nothing.
+function performedEffects(code, text, bucket) {
+  if (!RAN_BUCKETS.has(bucket)) return [];
+  const refused = new Set(refusedEffects(text));
+  const named = new Set(EFFECT_NAMES);
+  return askedEffects(code).filter((name) => named.has(name) && !refused.has(snake(name)));
+}
+
+// Which part of the tool's surface a pass touched: the effects it performed, the actions it
+// asked for, the tools it had, and the two codepaths no persona reached before - an
+// `extern` keep and an `eyg_subagent` spawn.
+function surfaceOf(calls) {
+  const effects = new Set();
+  const actions = new Set();
+  const tools = new Set();
+  const refusals = new Set();
+  let extern = 0;
+  let subagents = 0;
+  let libraries = 0;
+  for (const call of calls) {
+    tools.add(call.tool);
+    if (call.tool === "eyg_subagent") subagents += 1;
+    if (call.args.extern) extern += 1;
+    if (Array.isArray(call.args.libraries) && call.args.libraries.length) libraries += 1;
+    if (call.args.action) actions.add(call.args.action);
+    for (const effect of call.effects) effects.add(effect);
+    for (const effect of call.refused) refusals.add(effect);
+  }
+  return {
+    effects: [...effects].sort(),
+    refused: [...refusals].sort(),
+    actions: [...actions].sort(),
+    tools: [...tools].sort(),
+    extern_keeps: extern,
+    subagent_calls: subagents,
+    library_calls: libraries,
+  };
 }
 
 // The tool's own lines of an answer. A call that never ran is all tool; a call that ran
@@ -124,11 +210,19 @@ function tally(rows) {
     if (row.type !== "tool_execution_start") continue;
     const end = ends.get(row.toolCallId);
     const text = end ? textOf(end.result) : "";
-    calls.push({ tool: row.toolName, args: row.args ?? {}, text, bucket: classify(text, row.args ?? {}) });
+    const args = row.args ?? {};
+    const bucket = classify(text, args);
+    const code = String(args.code ?? "");
+    calls.push({
+      tool: row.toolName, args, text, bucket,
+      asked: askedEffects(code),
+      refused: refusedEffects(text),
+      effects: performedEffects(code, text, bucket),
+    });
   }
   const counts = {};
   for (const call of calls) counts[call.bucket] = (counts[call.bucket] ?? 0) + 1;
-  return { calls, counts };
+  return { calls, counts, surface: surfaceOf(calls) };
 }
 
 // The questions a persona pass is run to answer: how often the tool surprised it,
@@ -156,10 +250,9 @@ function sessionFacts(rows) {
   return { sessionId: session.id ?? null, cwd: session.cwd ?? null, startedAt: session.timestamp ?? null, toolMs };
 }
 
-// A record is tracked in git, so it must not carry this machine's absolute paths: the
-// audit's tracked-file sweep greps every tracked file for `/home/<name>/` and fails on
-// one. A path under the package is stored relative to it; anything else is kept as given.
-const PACKAGE_ROOT = join(import.meta.dirname, "..", "..");
+// A record is tracked in git, so it must not carry this machine's absolute paths: the audit's
+// tracked-file sweep greps every tracked file for `/home/<name>/` and fails on one. A path
+// under the package is stored relative to it; anything else is kept as given.
 function portablePath(path) {
   if (!path) return null;
   const rel = relative(PACKAGE_ROOT, path);
@@ -167,7 +260,18 @@ function portablePath(path) {
   return rel.startsWith("..") ? path : rel;
 }
 
-function passRecord({ transcript, rows, counts, calls, persona, project, model, provider, thinking, capS, startedAt, endedAt, exit, killed, bytes }) {
+// A pass whose model is not loaded on the provider it was given answers with an empty
+// assistant message, a `stopReason: "error"` row and pi exit 0: the transcript is the only
+// place the 404 is visible (@measured 2026-11-30 by `node bin/agent/persona-run.mjs
+// --transcript <a pass that made no call>`, whose record said 0 calls and nothing else).
+// Counting those rows is what stops a pass that never started from reading as a clean one.
+function providerErrors(rows) {
+  return rows.filter((row) => row.type === "message_end" && row.message?.stopReason === "error").length;
+}
+
+// A record is the part of a pass that survives as evidence: the wall it was given, the clock
+// it ran on, the model it was given, its exit status and the tally.
+function passRecord({ transcript, rows, counts, calls, surface, persona, project, model, provider, thinking, capS, startedAt, endedAt, exit, killed, bytes }) {
   const fromTranscript = sessionFacts(rows);
   return {
     transcript: portablePath(transcript),
@@ -187,6 +291,8 @@ function passRecord({ transcript, rows, counts, calls, persona, project, model, 
     session_id: fromTranscript.sessionId,
     calls: calls.length,
     counts,
+    surface,
+    provider_errors: providerErrors(rows),
   };
 }
 
@@ -230,7 +336,16 @@ function upsertRecord(filePath, record) {
 function printRecord(record, recordPath) {
   console.log(`pass record: ${recordPath}`);
   console.log(`  started ${record.started_at ?? "unknown"} cap ${record.cap_s ?? "unknown"} s exit ${record.pi_exit ?? "unknown"} ${record.killed_at_cap ? "killed at the cap" : record.killed_at_cap === false ? "finished under the cap" : "status unknown"} model ${record.model ?? "unknown"}`);
-  console.log(`  calls ${record.calls} tool time ${record.tool_ms} ms`);
+  console.log(`  calls ${record.calls} tool time ${record.tool_ms} ms${record.provider_errors ? ` provider errors ${record.provider_errors}` : ""}`);
+}
+
+function printSurface(surface) {
+  console.log("surface this pass touched:");
+  console.log(`  tools: ${surface.tools.join(", ") || "none"}`);
+  console.log(`  actions: ${surface.actions.join(", ") || "none"}`);
+  console.log(`  effects performed: ${surface.effects.join(", ") || "none"}`);
+  console.log(`  effects refused: ${surface.refused.join(", ") || "none"}`);
+  console.log(`  extern keeps: ${surface.extern_keeps}, subagent spawns: ${surface.subagent_calls}, library calls: ${surface.library_calls}`);
 }
 
 function printTally({ calls, counts }, transcriptPath) {
@@ -247,7 +362,7 @@ function printTally({ calls, counts }, transcriptPath) {
       console.log(`    #${calls.indexOf(hit) + 1} ${hit.bucket} :: ${hit.text.replace(/\s+/g, " ").slice(0, 120)}`);
     }
   }
-  console.log("every call, in order:");
+  printSurface(surfaceOf(calls));
   calls.forEach((call, i) => {
     const code = String(call.args.code ?? "").replace(/\s+/g, " ").slice(0, 80);
     console.log(`  #${i + 1} ${call.bucket} action=${call.args.action ?? "run"} :: ${code} :: ${call.text.replace(/\s+/g, " ").slice(0, 120)}`);
@@ -270,6 +385,18 @@ function parseArgs(argv) {
   return out;
 }
 
+// The argv a persona session is started with. A persona gets only the tools named here, so a
+// persona meant to reach the spawner has to name `eyg_subagent`: every pass before 2026-11-30
+// was run with `--tools eyg` and never saw the tool at all.
+function sessionArgv(args) {
+  const tools = (args.tools ?? "eyg").split(",").map((tool) => tool.trim()).filter(Boolean);
+  const argv = ["--print", "--mode", "json", "--approve", "--no-context-files", "--tools", tools.join(",")];
+  if (args.model) argv.push("--model", args.model);
+  if (args.provider) argv.push("--provider", args.provider);
+  if (args.thinking) argv.push("--thinking", args.thinking);
+  return argv;
+}
+
 function runPass(args) {
   const persona = args.persona;
   const project = args.project;
@@ -283,10 +410,7 @@ function runPass(args) {
   }
   const prompt = readFileSync(persona, "utf8");
   const out = args.out ?? join(project, "run.jsonl");
-  const argv = ["--print", "--mode", "json", "--approve", "--no-context-files", "--tools", "eyg"];
-  if (args.model) argv.push("--model", args.model);
-  if (args.provider) argv.push("--provider", args.provider);
-  if (args.thinking) argv.push("--thinking", args.thinking);
+  const argv = sessionArgv(args);
 
   if (args.dryRun) {
     console.log(`persona-run: would run pi in ${project} with argv: ${argv.join(" ")} <prompt of ${prompt.length} chars>`);
@@ -319,9 +443,9 @@ function runPass(args) {
     const text = readFileSync(out, "utf8");
     console.log(`persona-run: pi exit ${code}, ${killed ? "killed at the cap" : "finished under the cap"}, ${text.length} bytes of transcript`);
     const rows = parseJsonl(text);
-    const { calls, counts } = tally(rows);
+    const { calls, counts, surface } = tally(rows);
     const record = passRecord({
-      transcript: out, rows, calls, counts,
+      transcript: out, rows, calls, counts, surface,
       persona, project, model: args.model, provider: args.provider, thinking: args.thinking,
       capS: cap / 1000, startedAt, endedAt: new Date().toISOString(), exit: code, killed, bytes: text.length,
     });
@@ -351,7 +475,7 @@ function printDelta(before, after) {
   }
 }
 
-export { parseJsonl, tally, classify, statusLine, toolText, evalPrintedNothing, BUCKETS, FRICTIONS, passRecord, sessionFacts, upsertRecord, PASS_CAP_S };
+export { parseJsonl, tally, classify, statusLine, toolText, evalPrintedNothing, BUCKETS, FRICTIONS, passRecord, sessionFacts, upsertRecord, PASS_CAP_S, askedEffects, refusedEffects, performedEffects, surfaceOf, snake, sessionArgv, providerErrors };
 
 // Importing this file gives the tally; running it as a command starts a pass or reads one.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -362,7 +486,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const before = tally(rows);
     if (args.record) {
       const record = passRecord({
-        transcript: args.transcript, rows, calls: before.calls, counts: before.counts,
+        transcript: args.transcript, rows, calls: before.calls, counts: before.counts, surface: before.surface,
         persona: args.persona, project: args.project, model: args.model, provider: args.provider,
         thinking: args.thinking, capS: args.timeout ? Number(args.timeout) : null,
         bytes: text.length, exit: args.exit ? Number(args.exit) : null,

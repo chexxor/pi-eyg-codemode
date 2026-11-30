@@ -1,0 +1,6 @@
+// A mis-shaped ask against `Hash` in the field the clause does not measure: the effect wants
+// `{algorithm: <the SHA256 tag>, bytes: Binary}`, and this record carries a `String` where the
+// tag belongs and a correctly typed `Binary`. Run:
+//   node bin/agent/misshape-probe.mjs --program test/fixtures/unchecked-ask-misshape-hash-algorithm.eyg
+let digest = perform Hash({algorithm: "sha256", bytes: !string_to_binary("hello")})
+perform StandardOut("answered")

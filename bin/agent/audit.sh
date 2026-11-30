@@ -184,7 +184,7 @@ misshaped_ask() {
   node bin/agent/misshape-probe.mjs | tail -1 | grep -q '1 mis-shaped ask(s) named by the check' || return 1
   node bin/agent/misshape-probe.mjs --program test/fixtures/refusal-probe.eyg | tail -1 |
     grep -q '0 mis-shaped ask(s) named by the check' || return 1
-  for f in test/fixtures/unchecked-ask-misshape.eyg test/fixtures/unchecked-ask-misshape-eygparse.eyg test/fixtures/unchecked-ask-misshape-hash.eyg test/fixtures/unchecked-ask-misshape-sign.eyg; do
+  for f in test/fixtures/unchecked-ask-misshape.eyg test/fixtures/unchecked-ask-misshape-eygparse.eyg test/fixtures/unchecked-ask-misshape-hash.eyg test/fixtures/unchecked-ask-misshape-hash-algorithm.eyg test/fixtures/unchecked-ask-misshape-sign.eyg; do
     node bin/agent/misshape-probe.mjs --program "$f" | tail -1 |
       grep -q '1 mis-shaped ask(s) named by the check' || return 1
   done

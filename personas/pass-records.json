@@ -23,6 +23,36 @@
       "type mismatch": 9,
       "guard refusal": 3,
       "timeout": 1
+    },
+    "surface": {
+      "effects": [
+        "DecodeJSON",
+        "DeleteFile",
+        "ReadDirectory",
+        "ReadFile",
+        "Search",
+        "StandardOut",
+        "WriteFile"
+      ],
+      "refused": [
+        "env",
+        "read_file",
+        "write_file"
+      ],
+      "actions": [
+        "config",
+        "effects",
+        "eval",
+        "list_functions",
+        "reference",
+        "run"
+      ],
+      "tools": [
+        "eyg"
+      ],
+      "extern_keeps": 0,
+      "subagent_calls": 0,
+      "library_calls": 0
     }
   },
   {
@@ -48,6 +78,34 @@
       "parse refusal": 5,
       "type mismatch": 5,
       "guard refusal": 1
+    },
+    "surface": {
+      "effects": [
+        "DecodeJSON",
+        "DeleteFile",
+        "ReadDirectory",
+        "ReadFile",
+        "Search",
+        "StandardOut",
+        "WriteFile"
+      ],
+      "refused": [
+        "read_file",
+        "write_file"
+      ],
+      "actions": [
+        "config",
+        "effects",
+        "list_functions",
+        "reference",
+        "run"
+      ],
+      "tools": [
+        "eyg"
+      ],
+      "extern_keeps": 0,
+      "subagent_calls": 0,
+      "library_calls": 3
     }
   },
   {
@@ -72,6 +130,28 @@
       "parse refusal": 19,
       "info action": 3,
       "type mismatch": 4
+    },
+    "surface": {
+      "effects": [
+        "ReadDirectory",
+        "ReadFile",
+        "Search",
+        "StandardOut"
+      ],
+      "refused": [],
+      "actions": [
+        "effects",
+        "eval",
+        "list_functions",
+        "reference",
+        "run"
+      ],
+      "tools": [
+        "eyg"
+      ],
+      "extern_keeps": 1,
+      "subagent_calls": 0,
+      "library_calls": 2
     }
   },
   {
@@ -97,6 +177,27 @@
       "performed": 3,
       "guard refusal": 1,
       "type mismatch": 1
+    },
+    "surface": {
+      "effects": [
+        "ReadDirectory",
+        "StandardOut"
+      ],
+      "refused": [
+        "read_file"
+      ],
+      "actions": [
+        "config",
+        "effects",
+        "list_functions",
+        "reference"
+      ],
+      "tools": [
+        "eyg"
+      ],
+      "extern_keeps": 0,
+      "subagent_calls": 0,
+      "library_calls": 0
     }
   },
   {
@@ -122,6 +223,30 @@
       "parse refusal": 9,
       "type mismatch": 2,
       "guard refusal": 1
+    },
+    "surface": {
+      "effects": [
+        "Fetch",
+        "ReadDirectory",
+        "ReadFile",
+        "StandardOut"
+      ],
+      "refused": [
+        "fetch"
+      ],
+      "actions": [
+        "config",
+        "eval",
+        "list_functions",
+        "reference",
+        "run"
+      ],
+      "tools": [
+        "eyg"
+      ],
+      "extern_keeps": 0,
+      "subagent_calls": 0,
+      "library_calls": 0
     }
   },
   {
@@ -144,6 +269,26 @@
     "counts": {
       "performed": 3,
       "info action": 3
+    },
+    "surface": {
+      "effects": [
+        "ReadDirectory",
+        "StandardOut"
+      ],
+      "refused": [
+        "env"
+      ],
+      "actions": [
+        "config",
+        "effects",
+        "reference"
+      ],
+      "tools": [
+        "eyg"
+      ],
+      "extern_keeps": 0,
+      "subagent_calls": 0,
+      "library_calls": 0
     }
   },
   {
@@ -168,6 +313,151 @@
       "performed": 28,
       "parse refusal": 20,
       "type mismatch": 10
+    },
+    "surface": {
+      "effects": [
+        "ReadDirectory",
+        "ReadFile",
+        "Search",
+        "StandardOut",
+        "WriteFile"
+      ],
+      "refused": [
+        "read_directory",
+        "read_file",
+        "write_file"
+      ],
+      "actions": [
+        "config",
+        "effects",
+        "eval",
+        "list_functions",
+        "reference"
+      ],
+      "tools": [
+        "eyg"
+      ],
+      "extern_keeps": 0,
+      "subagent_calls": 0,
+      "library_calls": 2
     }
+  },
+  {
+    "transcript": ".ai-work/personas/2026-11-30-delegator/run.jsonl",
+    "persona": "personas/2026-11-30-delegator/persona.md",
+    "project": ".ai-work/personas/2026-11-30-delegator/project",
+    "model": "strata/qwen3.8-flash-next-q2_0",
+    "provider": null,
+    "thinking": null,
+    "cap_s": 18000,
+    "started_at": "2026-11-30T09:13:55.842Z",
+    "ended_at": "2026-11-30T09:26:19.540Z",
+    "wall_s": 744,
+    "tool_ms": 16915,
+    "pi_exit": 0,
+    "killed_at_cap": false,
+    "transcript_bytes": 11050614,
+    "session_id": "01a22bbb-787b-72bf-989c-8aa941e4a5e8",
+    "calls": 35,
+    "counts": {
+      "info action": 7,
+      "performed": 15,
+      "type mismatch": 7,
+      "parse refusal": 6
+    },
+    "surface": {
+      "effects": [
+        "AppendFile",
+        "CWD",
+        "MakeDirectory",
+        "Now",
+        "ReadDirectory",
+        "ReadFile",
+        "StandardOut",
+        "WriteFile"
+      ],
+      "refused": [],
+      "actions": [
+        "config",
+        "describe_function",
+        "effects",
+        "eval",
+        "list_functions",
+        "reference",
+        "run"
+      ],
+      "tools": [
+        "eyg",
+        "eyg_subagent"
+      ],
+      "extern_keeps": 4,
+      "subagent_calls": 3,
+      "library_calls": 0
+    }
+  },
+  {
+    "transcript": ".ai-work/personas/2026-11-30-delegator/run2.jsonl",
+    "persona": "personas/2026-11-30-delegator/persona.md",
+    "project": ".ai-work/personas/2026-11-30-delegator/project",
+    "model": "strata/qwen3.8-flash-next-q2_0",
+    "provider": null,
+    "thinking": null,
+    "cap_s": 18000,
+    "started_at": "2026-11-30T10:09:43.732Z",
+    "ended_at": "2026-11-30T10:51:02.669Z",
+    "wall_s": 2479,
+    "tool_ms": 848303,
+    "pi_exit": 0,
+    "killed_at_cap": false,
+    "transcript_bytes": 13899360,
+    "session_id": "01a22bee-8e2b-734b-92fc-15bda2bba4d8",
+    "calls": 57,
+    "counts": {
+      "info action": 6,
+      "performed": 22,
+      "guard refusal": 1,
+      "timeout": 12,
+      "parse refusal": 10,
+      "type mismatch": 4,
+      "other": 2
+    },
+    "surface": {
+      "effects": [
+        "AppendFile",
+        "CWD",
+        "DecodeJSON",
+        "DeleteFile",
+        "Hash",
+        "MakeDirectory",
+        "Now",
+        "Random",
+        "ReadDirectory",
+        "ReadFile",
+        "Sleep",
+        "StandardError",
+        "StandardOut",
+        "WriteFile"
+      ],
+      "refused": [
+        "read_file",
+        "search"
+      ],
+      "actions": [
+        "config",
+        "describe_function",
+        "effects",
+        "list_functions",
+        "reference",
+        "run"
+      ],
+      "tools": [
+        "eyg",
+        "eyg_subagent"
+      ],
+      "extern_keeps": 3,
+      "subagent_calls": 3,
+      "library_calls": 2
+    },
+    "provider_errors": 0
   }
 ]

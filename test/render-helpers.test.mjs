@@ -870,6 +870,23 @@ test("kept bindings: what an extern call refuses to keep, and why", () => {
   assert.match(circular.refused.map((refusal) => refusal.problem).join(" "), /refer to each other/, "two bindings that use each other cannot be modules");
 
   assert.deepEqual(externBindings({ source: "perform StandardOut(\"hi\\n\")", existing: [] }).problems, ["the program defines no top-level `let` binding to keep"], "a call with nothing to keep says so");
+
+  // The delegator persona kept a value whose source called a binding the same call refused,
+  // and the module written for it broke every later call in the project.
+  const dependent = externBindings({
+    source: 'let count_lines = (path) -> { perform ReadFile({path: path}) }\nlet server_lines = count_lines("/work/src/server.js")\nserver_lines',
+    existing: [],
+    scope: "workspace",
+    cwd: "/work",
+  });
+  assert.deepEqual(dependent.keep.map((binding) => binding.name), [], "a value that calls a refused binding is not kept either");
+  assert.deepEqual(dependent.refused.map((refusal) => refusal.name), ["count_lines", "server_lines"], "both are named, the dependency first");
+  assert.match(dependent.refused[1].problem, /it uses count_lines/, "and the second says which name it lost");
+  assert.match(dependent.refused[1].problem, /it performs ReadFile/, "and why the first was refused");
+
+  const inherited = externBindings({ source: 'let server_lines = count_lines("/work/src/server.js")\nserver_lines', existing: ["count_lines"], scope: "workspace", cwd: "/work" });
+  assert.deepEqual(inherited.keep.map((binding) => binding.name), ["server_lines"], "a name already kept in the scope is not a missing one");
+  assert.deepEqual(inherited.keep[0].references, ["count_lines"], "and the module imports it");
 });
 
 test("kept bindings: the effect-valued keep the old version wrote is refused, and an effectful module on disk is not read back", () => {
