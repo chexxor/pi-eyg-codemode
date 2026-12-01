@@ -29,14 +29,17 @@ that no installed build provides today.
 | declared, told to open a reference first | 11 (6 `eyg`) | 2 | 0 | 5 | 104 s | `36` |
 | not declared, told to open a reference first | 11 (8 `eyg`) | 3 | 0 | 3 | 89 s | `36` |
 
-- **The declaration, as it stands, loads nothing.** With the declaration present the model's
-  skill list is byte-identical to without it (1542 characters, the same three names), measured
+- **The declaration loaded nothing then.** With the declaration present the model's
+  skill list was byte-identical to without it (1542 characters, the same three names), measured
   by dumping the system prompt of a probe run in each scratch project (`@measured 2026-11-20`).
   Cause: the language package's `SKILL.md` front matter is not valid YAML - its `description:`
   is an unquoted scalar containing `source: expressions`, and a parser answers
   `mapping values are not allowed here`. Pi advertises a skill only if its front matter parses
   (`docs/skills.md`: malformed `SKILL.md` files are not loaded). Reproduced in a scratch copy:
-  with the description quoted, the same declaration lists a fourth skill (2217 characters).
+  with the description quoted, the same declaration lists a fourth skill (2217 characters). That
+  front matter is quoted in the package this tree declares now, and a session started here on
+  2026-12-01 lists it; what the loaded skill then saves is the re-run this record has not done
+  (`docs/world/entities/gap.language-skill-home-undecided.md`).
 - **Listing is not loading.** Pi puts a skill's name and description in the system prompt and
   the body in only when the model opens it (`docs/skills.md`, "A model might fail to load a
   relevant skill"). In 5 of the 6 rounds no session opened any reference at all - it wrote EYG

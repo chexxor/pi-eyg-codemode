@@ -3,7 +3,7 @@
     "..",
     "../pi-simple-world-model",
     "npm:@woksin/pi-context-budget",
-    "../../pi-eyg-expressions"
+    "../../eyg-lang-skill"
   ],
   "extensions": [
     "-builtin:codemode"

@@ -33,9 +33,16 @@ declared the way a dependency is normally declared, a new user installs it from 
 place they install this package from, and this tree keeps no copy. The cost: someone must
 own a release, and until that release exists the declaration cannot be written that way.
 
-**The recommendation, measured 2026-11-20: keep it outside, and do not vendor it.** The first
-trigger has already fired - with the declaration present the model's skill list is
-byte-identical to without it, because that package's `SKILL.md` front matter does not parse. The
+**The recommendation, measured 2026-11-20: keep it outside, and do not vendor it.** The
+trigger that fired then - the declared package loaded no skill, because its `SKILL.md` front
+matter does not parse - is closed: the description is quoted upstream, the declaration here names
+the package's current directory (`@measured 2026-12-01` by `pi list`, which prints the resolved
+directory under the declaration), and a session started here on 2026-12-01 lists the skill. What
+is still unmeasured is whether the loaded skill beats what this package already answers.
+The loaded skill is not a substitute for the generated surface either: its effect reference names
+20 of the 23 labels in `guides/eyg-surface.tsv` (`@measured 2026-12-01 by comparing the two
+lists`), and `CreateKey`, `Hash` and `Sign` are the three it leaves out. The
+
 numbers, and what a session can reach today without that package, are recorded once in
 `docs/world/entities/usability.without-language-skill.md` and
 `notes/pi-codemode-language-reference-reachability.md`; they are not repeated here. What they buy
@@ -51,9 +58,8 @@ out of scope for a session here (`AGENTS.md`, hard rules). Vendoring is the opti
 would pick if forced, because it needs no release; publishing is the option that stops the
 drift.
 
-**Trigger.** The first trigger fired on 2026-11-20: a session rooted here cannot load the
-language-skill package (front matter, not the path - the path resolves, the skill does not load).
-Reopen the decision when either of two things happens: the front-matter fix lands and a re-run of
+**Trigger.** The front-matter half of the trigger closed on 2026-12-01; the measurement half is
+open. Reopen the decision when either of two things happens: the front-matter fix lands and a re-run of
 the same A/B shows the loaded skill beating the reference this package generates by more than the
 surface read costs; or the first `npm` or git release of either package, which lets the declaration
 be written

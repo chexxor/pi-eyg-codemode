@@ -8,6 +8,27 @@ history, not as instructions for this tree. On 2026-11-19 the word "gate" was re
 
 ## Unreleased
 
+- **A persona now exercises the spawner and the kept bindings.** `personas/2026-11-30-delegator` runs
+  with `--tools eyg,eyg_subagent` (`sessionArgv` in `bin/agent/persona-run.mjs` takes the tool list),
+  and `bin/agent/persona-coverage.mjs` prints what a pass touched against `guides/eyg-surface.tsv`
+  and the extension's own registrations (`@measured 2026-12-01`: 78 s for all 26 audit rows, 0 failed).
+  Two passes of it fixed four things: a child inherited the parent's bare model id and every spawn
+  died on "ambiguous across providers" (`ctx.model.provider` now qualifies it); an `extern` keep wrote
+  a module for a binding whose source named a binding the same call refused, poisoning every later call
+  (`externBindings` now carries the refusal forward); a pass on an unserved model recorded as a clean
+  pass (`provider_errors` counts the transcript's `stopReason: "error"` rows, and the fresh probe shows
+  it can also end with no assistant row at all, so read `calls: 0` too); and a killed child said only
+  "timed out" - the status line now names the two levers. The `Hash` clause in `host/guard.eyg` pins the
+  algorithm tag, which the entry check proves in 0.34 s against a fixture; the persona evidence for it is
+  still outstanding. `notes/pi-codemode-delegator-persona.md` and `personas.coverage-gap` carry the numbers.
+- **The language-skill declaration points at the package's current name.** `.pi/settings.json` declared
+  a directory that no longer existed after that package was renamed, and `pi list` prints a declaration
+  with no resolved path under it, which looks like a package that was never declared. Re-pointed
+  `@measured 2026-12-01`: a session started in this workspace now lists five skills, `eyg-expressions`
+  among them, so the front-matter half of `gap.language-skill-home-undecided`'s trigger is closed and
+  only the A/B re-run is left. Its effect reference names 20 of the 23 labels this package generates;
+  `CreateKey`, `Hash` and `Sign` are the three it leaves out.
+
 - **A refusal is a fact about one path, not a report to the operator.** The tool's description, its
   promptGuidelines, `skills/eyg-codemode/SKILL.md` and the guides told a session to report every refusal
   and ask for a grant; they now tell it to keep solving inside what the policy allows and to ask only when

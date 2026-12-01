@@ -109,7 +109,7 @@ nothing here reads it at run time, and this tree never writes outside itself.
 
 ## Where to look for a claim
 
-- entities: 52 · invariants: 4 · decisions: 7 · runbooks: 3 · traps: 111
+- entities: 52 · invariants: 4 · decisions: 7 · runbooks: 3 · traps: 112
 - suspect right now: doc-checks.citations
 - re-check everything: `npm run world` · checks: `npm run world:lint` · regenerate this index: `npm run world:map`
 <!-- END GENERATED -->
