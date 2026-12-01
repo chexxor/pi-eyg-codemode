@@ -3,7 +3,7 @@ id: personas.coverage-gap
 type: entity
 owner: delegate
 status: current
-verified_at: 2026-11-30
+verified_at: 2026-12-01
 verify: "node bin/agent/persona-coverage.mjs --gap --before 2026-11-30 | grep -q 'never performed: AppendFile' && node bin/agent/persona-coverage.mjs --persona 2026-11-30-delegator | grep -q 'AppendFile' && grep -q 'eyg_subagent' personas/2026-11-30-delegator/persona.md && grep -q 'extern' personas/2026-11-30-delegator/persona.md && node --test test/persona-tally.test.mjs > /dev/null && grep -q 'subagent_calls' personas/pass-records.json"
 confidence: high
 sources: [bin/agent/persona-coverage.mjs, bin/agent/persona-run.mjs, personas/pass-records.json, personas/2026-11-30-delegator/persona.md, extensions/eyg-codemode.ts, lib/render-helpers.mjs, test/persona-tally.test.mjs, test/render-helpers.test.mjs, notes/pi-codemode-delegator-persona.md]
@@ -38,10 +38,13 @@ so it answers on a fresh clone with no transcript on disk; the transcripts under
   `extern` keeps (`@measured 2026-11-30 by `node bin/agent/persona-run.mjs
   --transcript <the pass's run.jsonl>``). The friction those passes showed, what was fixed in the
   package, and the before/after table are `notes/pi-codemode-delegator-persona.md`..
-- **A pass whose model is not loaded still exits 0.** pi answers with an empty assistant message
-  and a `stopReason: "error"` row; the record now carries `provider_errors`, the count of those
-  rows, so a pass that never started is not read as a clean one (`@measured 2026-11-30 by the
-  first delegator pass, which made 0 calls in 20 s on a model the provider did not serve).
+- **A pass that never started is only visible in its own record.** `providerErrors` in
+  `bin/agent/persona-run.mjs` counts the transcript's `stopReason: "error"` rows into the record's
+  `provider_errors` (`@measured 2026-12-01 by `node --test test/persona-tally.test.mjs``, whose
+  fixture is one such row and pi exit 0). It is not the whole story: the same probe on a model the
+  provider does not serve wrote no assistant `message_end` at all, 0 calls and exit 0 in 45.9 s,
+  so `provider_errors` was 0 and only `calls: 0` showed the pass never ran (`@measured 2026-12-01
+  by `pi --print --mode json --no-session --no-context-files --model strata/does-not-exist "ok"`).
 
 ## Not this
 

@@ -260,11 +260,13 @@ function portablePath(path) {
   return rel.startsWith("..") ? path : rel;
 }
 
-// A pass whose model is not loaded on the provider it was given answers with an empty
+// A pass whose model is not loaded on the provider it was given can answer with an empty
 // assistant message, a `stopReason: "error"` row and pi exit 0: the transcript is the only
-// place the 404 is visible (@measured 2026-11-30 by `node bin/agent/persona-run.mjs
-// --transcript <a pass that made no call>`, whose record said 0 calls and nothing else).
-// Counting those rows is what stops a pass that never started from reading as a clean one.
+// place the 404 is visible (test/persona-tally.test.mjs). Counting those rows is what stops a
+// pass that never started from reading as a clean one. It is not the whole story - a probe on
+// a model the provider does not serve (`pi --print --mode json --no-session --no-context-files
+// --model strata/does-not-exist "ok"`, 2026-12-01) ended with exit 0, 0 calls and no assistant
+// `message_end` at all, so read `calls: 0` alongside this count.
 function providerErrors(rows) {
   return rows.filter((row) => row.type === "message_end" && row.message?.stopReason === "error").length;
 }
