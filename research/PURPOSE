@@ -1,0 +1,6 @@
+# research/
+
+Kagi research artifacts: the saved search results and the follow-up analysis for the
+tool-call-reduction question. One file per research question, named for the question,
+with the raw Kagi output first and the analysis second. These are evidence, not claims -
+a claim in docs/world/ cites them by path and re-verifies the underlying sources.

@@ -6,8 +6,8 @@ date: 2026-12-04
 
 # Plan: codemode gap closers
 
-One plan, two trees. Language-side items live in `~/Git/eyg-lang/` (local, modula
-branch); codemode-side items live here (`~/Git/pi-eyg-codemode/`, main). The language
+One plan, two trees. Language-side items live in the language repository (local,
+modula branch); codemode-side items live in this workspace (main). The language
 repository is read-only from this session's workspace, so language-side items are
 **delegated to the operator** with exact commands; this session implements everything
 codemode-side and reports the rest.

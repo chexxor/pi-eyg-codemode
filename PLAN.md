@@ -12,7 +12,7 @@ carries the rows: what, owner, trigger, cost, done.
 
 | item | what | owner | trigger | cost | done |
 | --- | --- | --- | --- | --- | --- |
-| `ir-outbox` proposal | an IR node that carries the `rule_mapping` + policy value on the IR, so a program declares its own effect surface; reuses the existing `overlay/policy` module | delegate (this session) | the codemode research found the effect surface is a property of the runner, not the program | one proposal doc + one map row, committed locally in `~/Git/eyg-lang` (`43ec66a`, 2026-12-04) | **done** — `docs/world/proposed/ir-outbox.md`, verify exits 0, grounded in `tree.gleam` / `dag_json.gleam` / `overlay/policy.gleam` / `overlay.gleam` |
+| `ir-outbox` proposal | an IR node that carries the `rule_mapping` + policy value on the IR, so a program declares its own effect surface; reuses the existing `overlay/policy` module | delegate (this session) | the codemode research found the effect surface is a property of the runner, not the program | one proposal doc + one map row, committed locally in the language repository (`43ec66a`, 2026-12-04) | **done** — `docs/world/proposed/ir-outbox.md` (language repository), verify exits 0, grounded in `tree.gleam` / `dag_json.gleam` / `overlay/policy.gleam` / `overlay.gleam` |
 
 The proposal is the first of the "ask the language" gaps to be written down as a real ask. It does
 not land until the language repository reviews it; the codemode work that depends on it (Phase 3's
