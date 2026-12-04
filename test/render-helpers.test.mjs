@@ -16,7 +16,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { surfaceDriftProblems } from "../bin/agent/gen-surface.mjs";
-import { argumentPolicyPath, bindingOrder, budgetRefusal, describeRefusal, entryCheckArguments, entryCheckMisshapeRows, grantStatusLine, configLines, policySlots, rootSlots, externBindings, bindingLocation, builtinErrors, misshapedAskRows, parseFailureRefusal, builtinHintRows, builtinRows, buildRegistry, callBudget, callLines, checkDeclaredEffects, CHILD_TOOL_ALLOWLIST, classifyProbeOutput, COLLAPSED_SOURCE_LINES, childAnswer, childArgv, childCalls, childEnvOverrides, childRefusalRows, childTools, describeGrant, EFFECT_ALLOWLIST_ENV, effectFieldsFor, effectLine, effectsUsed, effectfulBindingProblem, eygCallCount, eygSettings, findMetadata, fieldsOutside, formatDuration, grantEvents, GRANT_ENTRY, GENERATED_MARK, handledEffectLabels, handledEffectRefusal, parseArguments, VARIABLE_ENTRY, isUnder, LANGUAGE_DOCS, libraryAliases, MAX_CALLS_ENV, outsideRoot, prepareCallArguments, shippedPolicyPath, probeArguments, probeProgram, POLICY_FIELDS, referenceLines, refusalHints, replayGrants, replayVariables, resolvePolicy, resolveRoots, resultLines, ruleMappingEffects, rootsInside, runnerCandidates, runnerFailureLine, registryScopeLegend, scopeOwner, sessionDepth, spawnerPolicy, spawnerRoots, subagentCallLines, subagentResultRows, suggestGrant, surfaceFileLines, surfaceRows, SURFACE_FILE, eygStringLiteral, topLevelBindings, variableBindingPath, variableDir, variableEvents, variableImportProblems, variableModule, variableName, variablePrelude, VARIABLE_SCOPES, variableRows, variableWriteOutcomes, variableWriteProgram } from "../lib/render-helpers.mjs";
+import { argumentPolicyPath, bindingOrder, budgetRefusal, describeRefusal, entryCheckArguments, entryCheckMisshapeRows, grantStatusLine, configLines, policySlots, rootSlots, externBindings, bindingLocation, builtinErrors, misshapedAskRows, parseFailureRefusal, builtinHintRows, builtinRows, buildRegistry, callBudget, callLines, checkDeclaredEffects, CHILD_TOOL_ALLOWLIST, classifyProbeOutput, COLLAPSED_SOURCE_LINES, childAnswer, childArgv, childCalls, childEnvOverrides, childRefusalRows, childTools, describeGrant, EFFECT_ALLOWLIST_ENV, effectFieldsFor, effectLine, effectsUsed, effectfulBindingProblem, eygCallCount, eygSettings, findMetadata, fieldsOutside, formatDuration, grantEvents, GRANT_ENTRY, GENERATED_MARK, handledEffectLabels, handledEffectRefusal, parseArguments, VARIABLE_ENTRY, isUnder, LANGUAGE_DOCS, libraryAliases, MAX_CALLS_ENV, outsideRoot, prepareCallArguments, shippedPolicyPath, probeArguments, probeProgram, POLICY_FIELDS, referenceLines, refusalHints, replayGrants, replayVariables, resolvePolicy, resolveRoots, rootsAreAbsolute, resultLines, ruleMappingEffects, rootsInside, runnerCandidates, runnerFailureLine, registryScopeLegend, scopeOwner, sessionDepth, spawnerPolicy, spawnerRoots, subagentCallLines, subagentResultRows, suggestGrant, surfaceFileLines, surfaceRows, SURFACE_FILE, eygStringLiteral, topLevelBindings, variableBindingPath, variableDir, variableEvents, variableImportProblems, variableModule, variableName, variablePrelude, VARIABLE_SCOPES, variableRows, variableWriteOutcomes, variableWriteProgram } from "../lib/render-helpers.mjs";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -511,6 +511,16 @@ test("a spawner's slots: depth, roots and call budget, with a grant on top", () 
   assert.deepEqual(spawnerRoots({ EYG_ALLOWED_ROOTS: "/a" }), [], "and not in a session a human started");
   assert.equal(resolveRoots({ spawner: ["/work/sub"], project: ["/p1"], env: "/e", cwd: "/c" }), "/work/sub", "a spawner's roots replace the project's, which is how it hands over a slice");
   assert.equal(resolveRoots({ grant: ["/tmp"], spawner: ["/work/sub"], cwd: "/c" }), "/work/sub,/tmp", "and a grant in that session still adds on top");
+
+  // The tool's documented contract is that every eyg path must be absolute. A root
+  // that is not absolute is a path the policy would resolve against the cwd, which
+  // may normalize outside it. The check refuses the call before the run, naming the
+  // offending root, so the contract is met at the argument boundary.
+  assert.deepEqual(rootsAreAbsolute("/a,/b"), { ok: true, bad: [] }, "absolute roots pass");
+  assert.deepEqual(rootsAreAbsolute(""), { ok: true, bad: [] }, "an empty string is ok (no roots)");
+  assert.deepEqual(rootsAreAbsolute("/a,relative"), { ok: false, bad: ["relative"] }, "a relative root is named");
+  assert.deepEqual(rootsAreAbsolute("../../etc"), { ok: false, bad: ["../../etc"] }, "a path that normalizes outside the cwd is named");
+  assert.deepEqual(rootsAreAbsolute("/a,../../etc,/b"), { ok: false, bad: ["../../etc"] }, "only the offending root is named, not the whole list");
 
   // The call budget is the spawner's word, read only under the depth marker, and is
   // spent by the calls the child's own session records.

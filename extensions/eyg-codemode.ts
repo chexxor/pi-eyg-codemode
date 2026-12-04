@@ -136,6 +136,7 @@ import {
   resultLines,
   resolvePolicy,
   resolveRoots,
+  rootsAreAbsolute,
   rootSlots,
   scopeOwner,
   policySlots,
@@ -637,6 +638,7 @@ export default function (pi: ExtensionAPI) {
       "On a runtime without the `Search` effect, ask for the package's library instead of writing a walk: `libraries: [\"search\"]` and `search_lib.search({root, pattern, limit})`.",
       "Before writing a helper, call `action: \"list_functions\"` - the registry names re-usable EYG functions with their signature, description and required effects; a function you need may already exist.",
       "When a capability question is in the air, call `action: \"effects\"` once instead of probing effects one program at a time: it runs one probe per effect under the policy in force and answers effect | policy field | decision. `guides/eyg-surface.tsv` lists every effect the CLI names and the policy field that decides it.",
+      "There is no per-program dry-run: `action: \"effects\"` is the closest thing - it probes every effect the CLI can name under the policy in force, not the program's actual asks. A per-program dry-run (report what a program would perform without performing) is the language-side IR Outbox proposal (`docs/world/proposed/ir-level-outbox.md` in the language repository), which is not yet implemented.",
       "When a run answers `builtin undefined`, do not guess another name: the result rows name `guides/eyg-surface.tsv`, and `action: \"reference\"` prints the builtins and the effect surface in one call without performing an effect. pi's own `read` tool is not decided by a policy, so a session that has it can open that file directly; `ReadFile` reaches only the roots.",
       "Pass `timeout` in seconds when a run is longer than 30 s; the result says how long it took in wall time, so a timeout is visible rather than guessed.",
       "The effects listed for a registry function are advisory: availability is re-probed at each listing and the policy can change mid-session, and a run whose effect is refused simply gets the ordinary Error value.",
@@ -859,6 +861,18 @@ export default function (pi: ExtensionAPI) {
       // roots on top of the result - `resolveRoots` holds that order. They reach the
       // policy as a value in the entry this package writes, not through the environment.
       const roots = resolveRoots({ grant: grants.roots, spawner: spawnerRoots(process.env, chain.depth), project: settings.roots, env: process.env.EYG_ALLOWED_ROOTS ?? null, cwd });
+
+      // The tool's documented contract is that "every eyg path must be absolute" - a
+      // root that is not absolute is a path the policy would resolve against the cwd,
+      // which may normalize outside it. Refuse the call before the run, naming the
+      // offending root, so the contract is met at the argument boundary.
+      const rootCheck = rootsAreAbsolute(roots);
+      if (!rootCheck.ok) {
+        return {
+          content: [{ type: "text", text: `eyg refused: the root ${rootCheck.bad[0]} is not absolute; every root must start with / (the tool's documented contract is that every eyg path must be absolute)` }],
+          isError: true,
+        };
+      }
 
       // `config` is the question a session asks the moment a call refuses and it cannot
       // tell what it would have to change: which runner a call spawns, which policy is in
