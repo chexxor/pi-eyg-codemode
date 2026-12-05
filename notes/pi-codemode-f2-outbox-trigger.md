@@ -8,30 +8,34 @@ in place and committed in the language repo (`docs/world/proposed/ir-outbox.md`,
 of the `Outbox` IR node + eval rule + per-domain policy + IR test case is the language
 repo's work, not this package's.
 
-The trigger to re-run F2 is the Open question in the proposal:
+The trigger to re-run F2 is the operator's review of the proposal. When the operator
+accepts the proposal (or amends it and the amendment is committed), this package's F2
+work is:
+- Extend the effect scan (`lib/effect-scan.mjs`) to recognize the `Outbox` effect in the
+  grounding records, so the drift guard (F3) can compare the envelope's declared surface
+  against the guard's handler list.
+- Add a test case that exercises the Outbox effect through the guard, with a per-domain
+  policy that allows a subset of the effects.
 
-> **Is the per-domain policy the right unit, or should the Outbox carry the domain name
-> and let the policy decide the allowed effects per domain?**
-
-When the language side decides that question and moves the proposal (accepts it, writes
-the IR node, adds the eval rule, adds the test case), this package's F2 work is:
-extend the effect scan (`lib/effect-scan.mjs`) to recognize the `Outbox` effect in the
-grounding records, and add a test case that exercises the Outbox effect through the
-guard. The cost is small — the scan already has the per-effect pattern table, and the
-test case is one row in `test/host-coverage.test.mjs`.
+The cost is small — the scan already has the per-effect pattern table, and the test case
+is one row in `test/host-coverage.test.mjs`.
 
 The proposal's grounded design is:
-- The IR node: `Outbox(domain, payload, effects)` — a single node that carries the
-  domain, the payload, and the set of effects the domain may perform. The IR tree
-  already has the shape for this (the `Effect` node in `docs/guides/ir.md`), and the
-  eval rule is one clause in `eval.eyg` that performs the effects the domain names.
-- The per-domain policy: the policy module decides which effects the domain may
-  perform, and the guard applies the policy to the Outbox's effect set.
-- The IR test case: `effects_suite.json` carries a test case that exercises the Outbox
-  effect through the guard, with a per-domain policy that allows a subset of the effects.
+- The IR node: `Outbox(rules: List(#(String, Rule)), policy: state.Value(m))` in
+  `packages/gleam_ir/src/eyg/ir/tree.gleam` — a single node that carries the rules and
+  the policy on the IR itself.
+- The `dag_json` row: a decoder case for a new kind tag and the mirror encoder row in
+  `packages/gleam_ir/src/eyg/ir/dag_json.gleam`, reusing the existing Cons/Tail encoding
+  for the rules list.
+- The evaluation rule: the overlay loop (`packages/gleam_cli/src/eyg/cli/overlay.gleam:416`)
+  reads the root node and feeds `rules` to `policy.match_rules` and `policy` to
+  `policy.decode_policy`. `policy.decide` stays the seam.
+- The test cases: `spec/ir_suite.json` pins the encoding and the CID of an `Outbox`
+  document; `spec/evaluation/effects_suite.json` pins a decision path in which an
+  `Outbox`-declared effect is `Mock`ed.
 
-The proposal's `Why` section records the grounding: the IR tree, the evaluator, and
-`effects_suite.json` all have the shape for this, and the effect surface is the
-intersection of three files (the CLI's, the guard's, and the policy's). The Outbox
-extends the surface without touching the CLI — the policy decides the per-domain
-effect set, and the guard applies it.
+The proposal's `Why` section records the grounding: the policy machinery is real and pure
+(`policy.gleam:37-48`, `:110-143`), but the `rule_mapping` that drives it is passed into
+the CLI's `setup`, not carried on the program. The Outbox extends the surface without
+touching the CLI — the program declares its own surface, and the runner decides whether
+to honour it through the existing `policy.decide` seam.

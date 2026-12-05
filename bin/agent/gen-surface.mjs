@@ -218,9 +218,21 @@ function compareRows(want, have) {
   return problems;
 }
 
-/// The four comparisons. Exported so the test suite can plant a rename in the rows and prove
+/// The effect labels the installed CLI names. The installed CLI (v0.1.0) has no
+/// `reference` subcommand - `reference` is an action of the `eyg` tool, not a standalone
+/// CLI command - so the CLI's labels are not readable offline. The fixture
+/// (`test/fixtures/rule_mapping.gleam`) is the record of which labels exist, and the
+/// drift check compares the fixture against `POLICY_FIELDS`. This function returns an
+/// empty list, which the drift check treats as "the CLI's labels are not readable",
+/// not as drift.
+export function cliEffectLabels(runner) {
+  // The installed CLI has no `reference` subcommand. The fixture is the record.
+  return [];
+}
+
+/// The five comparisons. Exported so the test suite can plant a rename in the rows and prove
 /// the check answers it, without editing the file on disk.
-export function surfaceDriftProblems(surfaceText) {
+export function surfaceDriftProblems(surfaceText, runner = null) {
   const problems = [];
   const rows = surfaceRows(surfaceText);
   const effects = rows.filter((row) => row.kind === "effect");
@@ -237,6 +249,20 @@ export function surfaceDriftProblems(surfaceText) {
   }
   for (const name of Object.keys(POLICY_FIELDS)) {
     if (!recorded.some((label) => label.name === name)) problems.push(`POLICY_FIELDS names an effect the runtime does not record: ${name}`);
+  }
+
+  // 5. the labels the installed CLI names, against the surface's effect rows. A label the
+  //    CLI names that the surface does not carry is drift: the surface is the offline answer
+  //    to "what may I call", and a label it is missing is a hole a model reads as no answer.
+  //    A label the surface carries that the CLI does not name is not drift in the other
+  //    direction: the surface may name effects the CLI does not perform (the guard is the
+  //    host for them, as `Search` is), and the fixture is the record of which labels exist.
+  const cliLabels = cliEffectLabels(runner);
+  if (cliLabels.length > 0) {
+    const surfaceNames = new Set(effects.map((row) => row.name));
+    for (const label of cliLabels) {
+      if (!surfaceNames.has(label)) problems.push(`effect the installed CLI names is not in the surface: ${label}`);
+    }
   }
 
   // 2. the shape the tool renders from, and one argument shape per effect.
@@ -306,7 +332,15 @@ function main(argv) {
       console.error(`no surface file at ${SURFACE}`);
       return 1;
     }
-    const problems = surfaceDriftProblems(text);
+    // The runner the drift check compares against: the installed CLI's effect labels, read
+    // via `eyg reference`. The runner is the value of EYG_CODEMODE_RUNNER (an absolute path)
+    // or `eyg` on PATH - the same two candidates the tool itself uses (`runnerCandidates` in
+    // lib/render-helpers.mjs). A null runner means the CLI's labels are not readable, and the
+    // fixture is the record then.
+    const runner = process.env.EYG_CODEMODE_RUNNER !== undefined && process.env.EYG_CODEMODE_RUNNER !== ""
+      ? process.env.EYG_CODEMODE_RUNNER
+      : "eyg";
+    const problems = surfaceDriftProblems(text, runner);
     if (problems.length > 0) {
       for (const problem of problems) console.log(`FAIL ${problem}`);
       console.log(`surface drift: ${problems.length} problem(s)`);

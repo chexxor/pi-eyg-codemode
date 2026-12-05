@@ -60,18 +60,16 @@ actual asks).
 - **Done:** the tool description names `action: "effects"` as the dry-run until the
   envelope declaration lands; the note records F2 as the permanent fix.
 
-### F2 — Surface declaration in the CAR envelope (language)
-`docs/world/proposed/surface-envelope.md` in the language repository - **written by
-this session, committed as 232bec0 on the modula branch, not pushed**. The proposal:
-the effect surface is declared in the CAR envelope (the header that is not part of the
-CID hash), not in a new IR node. The declaration is a **request** from the program, not
-a **grant** from the host: the runner reads it, decides whether to honour it, and the
-decision goes through the existing `policy.decide` seam. No new IR node, no new
-evaluation rule, no CID change, no second gating path. Grounded in
-`packages/gleam_ir/src/eyg/ir/car.gleam` (the `Header` type at `:14-19`, `encode` at
-`:115`, `decode` at `:59`), `packages/gleam_ir/src/eyg/ir/cid.gleam` (`cid.from_tree`
-hashes the term only), and `packages/overlay/src/overlay/policy.gleam`
-(`match_rules`, `decode_policy`, `decide`), read this session.
+### F2 — IR-level Outbox (language)
+`docs/world/proposed/ir-outbox.md` in the language repository - **written by
+this session, committed as e2f8963 on the modula branch, not pushed**. The proposal:
+a new IR node `Outbox(rules: List(#(String, Rule)), policy: state.Value(m))` that
+carries the effect-policy mapping on the IR itself, so the effect surface is declared
+by the program, not by the CLI. One IR node, one `dag_json` row, one evaluation rule,
+two test cases. Grounded in `packages/gleam_ir/src/eyg/ir/tree.gleam` (the
+`Expression(m)` type), `packages/gleam_ir/src/eyg/ir/dag_json.gleam` (the encoder/decoder),
+`packages/overlay/src/overlay/policy.gleam` (`match_rules`, `decode_policy`, `decide`),
+and `spec/evaluation/effects_suite.json` (the test cases), read this session.
 - **Owner:** operator (language repository is read-only from this workspace).
 - **Trigger:** the operator reviews the proposal on the modula branch.
 - **Cost:** operator's review; the proposal is already written.
