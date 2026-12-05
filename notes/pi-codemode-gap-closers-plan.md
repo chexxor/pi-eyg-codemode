@@ -51,23 +51,27 @@ exists**. A model cannot preview which effects a program would perform without
 `action: "effects"` (which probes every effect the CLI can name, not the program's
 actual asks).
 - **Owner:** this session (codemode), with the language-side proposal as the real fix.
-- **Trigger:** the IR Outbox lands (F2) - the `DryRun` effect is the language-side
-  fix; until then this item is the codemode-side mitigation: document in the tool
-  description that `action: "effects"` is the closest thing to a dry-run, and that a
-  per-program dry-run is the proposal's Outbox.
+- **Trigger:** the surface-envelope declaration lands (F2) - the envelope carries the
+  per-program surface, so the runner can preview which effects a program would perform
+  before the run; until then this item is the codemode-side mitigation: document in the
+  tool description that `action: "effects"` is the closest thing to a dry-run.
 - **Cost:** mitigation ~10 min (one line in the tool description + a note); the real
   fix is F2's cost.
 - **Done:** the tool description names `action: "effects"` as the dry-run until the
-  Outbox lands; the note records that the Outbox is the permanent fix.
+  envelope declaration lands; the note records F2 as the permanent fix.
 
-### F2 — IR-level Outbox (language)
-`docs/world/proposed/ir-level-outbox.md` in the language repository - **written by this
-session, committed as 43ec66a on the modula branch, not pushed**. The proposal: one
-IR node (`Effect(Outbox)`), one evaluation rule (flush the outbox to the caller's host
-before the next effect), one IR test case in `effects_suite.json` carrying a
-per-domain policy, so the effect surface can be extended without touching the CLI.
-Grounded in `src/ir/eyg_ir.gleam` (the `Effect` node at `:55-66`) and
-`src/eyg/evaluator.gleam` (`eval_effect` at `:280`), read this session.
+### F2 — Surface declaration in the CAR envelope (language)
+`docs/world/proposed/surface-envelope.md` in the language repository - **written by
+this session, committed as 232bec0 on the modula branch, not pushed**. The proposal:
+the effect surface is declared in the CAR envelope (the header that is not part of the
+CID hash), not in a new IR node. The declaration is a **request** from the program, not
+a **grant** from the host: the runner reads it, decides whether to honour it, and the
+decision goes through the existing `policy.decide` seam. No new IR node, no new
+evaluation rule, no CID change, no second gating path. Grounded in
+`packages/gleam_ir/src/eyg/ir/car.gleam` (the `Header` type at `:14-19`, `encode` at
+`:115`, `decode` at `:59`), `packages/gleam_ir/src/eyg/ir/cid.gleam` (`cid.from_tree`
+hashes the term only), and `packages/overlay/src/overlay/policy.gleam`
+(`match_rules`, `decode_policy`, `decide`), read this session.
 - **Owner:** operator (language repository is read-only from this workspace).
 - **Trigger:** the operator reviews the proposal on the modula branch.
 - **Cost:** operator's review; the proposal is already written.
@@ -82,14 +86,16 @@ four inputs, but the **effect** rows of the surface are generated from
 md5 (`9cb5e8ace42e1df79083bab255ee9bb1` at capture) but does not re-capture when the
 installed CLI's labels differ.
 - **Owner:** this session (codemode).
-- **Trigger:** the Outbox lands (F2) - the new `Effect(Outbox)` row must appear in the
-  surface; until then the guard is a no-op over the 23 effect rows.
+- **Trigger:** the envelope declaration lands (F2) - the surface the envelope declares
+  must match the surface the guard names; until then the guard is a no-op over the 23
+  effect rows.
 - **Cost:** ~20 min: extend `gen-surface.mjs --check` to compare the installed CLI's
   effect labels (via `eyg reference` or the fixture's labels) against the surface's
   effect rows, and print the diff when they disagree; the re-capture procedure is
   already in `test/fixtures/rule_mapping.PROVENANCE.md`.
 - **Done:** `gen-surface.mjs --check` fails with a diff when the installed CLI's
-  effect labels differ from the surface; the Outbox row appears when the Outbox lands.
+  effect labels differ from the surface; the envelope's declared surface is compared
+  against the guard's handler list when the envelope declaration lands.
 
 ### F4 — Script failure line (codemode)
 `runnerFailureLine` in `lib/render-helpers.mjs:617` names the install and quotes the
@@ -133,8 +139,8 @@ persona pass).
    misshaped ask no longer spends 30 s).
 5. **F3** (codemode) - the drift guard; needed when F2 lands, so do it before the
    operator reviews F2.
-6. **F2** (language) - operator reviews the proposal on the modula branch; this
-   session writes nothing more to the language repository.
+6. **F2** (language) - operator reviews the surface-envelope proposal on the modula
+   branch; this session writes nothing more to the language repository.
 7. **M1** (codemode) - the persona pass; runs after F1, S1, S2, F4 are on main.
 
 ## Done criteria for the whole plan
@@ -147,8 +153,8 @@ persona pass).
   updated.
 - F3: `gen-surface.mjs --check` fails with a diff on label drift; the re-capture
   procedure is in the PROVENANCE file.
-- F2: the proposal on the modula branch is accepted or rejected by the operator with
-  a reason recorded.
+- F2: the surface-envelope proposal on the modula branch is accepted or rejected by
+  the operator with a reason recorded.
 - M1: `persona-coverage.mjs --gap` names no new action as untested; the pass is
   recorded.
 - This session's workspace: all codemode-side items committed locally on main, not

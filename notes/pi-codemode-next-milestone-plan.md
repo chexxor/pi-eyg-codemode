@@ -1,6 +1,6 @@
 ---
 name: pi-codemode-next-milestone-plan
-description: Why the next milestone plans language-first, which codemode gaps the IR Outbox proposal answers, and what the plan defers with its trigger
+description: Why the next milestone plans language-first, which codemode gaps the surface-envelope proposal answers, and what the plan defers with its trigger
 date: 2026-12-04
 ---
 
@@ -15,18 +15,20 @@ The other rows are work **this package asks the language for**: `gap.policy-reco
 (extend the policy record instead of copying it), `gap.one-host-check-not-transitive` (a parse
 that names the handler labels of imported modules), and `gap.symlinks-escape-the-roots` (a
 `stat`-like effect or `realpath`). All three are "ask the language for an effect/parse that does
-not exist yet." The IR Outbox proposal added to the language repository (`docs/world/proposed/ir-outbox.md`,
-2026-12-04) is the first of those asks, written as a real proposal with a verify command, because
-the codemode research found that the effect surface is a property of the runner, not the program,
-and that extending it means touching the CLI. The Outbox makes the surface program content.
+not exist yet." The surface-envelope proposal added to the language repository
+(`docs/world/proposed/surface-envelope.md`, 2026-12-05) is the first of those asks, written as a
+real proposal with a verify command, because the codemode research found that the effect surface
+is a property of the runner, not the program, and that extending it means touching the CLI. The
+envelope declaration makes the surface self-describing without inverting the direction of
+control: the program requests, the host grants.
 
 Why language-first, then local:
 
-- The Outbox proposal is **already committed** in the language repository, so the language side
-  is one review ahead of the codemode side. The codemode fixes (F1, S1, S2, F3, F4) do not depend
-  on the Outbox landing; they depend only on this tree. So the plan does the codemode fixes while
-  the proposal is reviewed, and the codemode work that *does* need the Outbox (declaring a
-  per-domain policy on the IR) waits for the proposal to land.
+- The surface-envelope proposal is **already committed** in the language repository, so the
+  language side is one review ahead of the codemode side. The codemode fixes (F1, S1, S2, F3, F4)
+  do not depend on the proposal landing; they depend only on this tree. So the plan does the
+  codemode fixes while the proposal is reviewed, and the codemode work that *does* need the
+  envelope declaration (reading the surface from the CAR header) waits for the proposal to land.
 - The "ask the language" gaps are **parked with a trigger**, not dropped: the trigger for each is
   the language shipping the capability, and the trigger is named on the gap record. The plan does
   not re-litigate them; it sequences the codemode-local work so it does not block on them.

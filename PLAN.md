@@ -12,7 +12,7 @@ carries the rows: what, owner, trigger, cost, done.
 
 | item | what | owner | trigger | cost | done |
 | --- | --- | --- | --- | --- | --- |
-| `ir-outbox` proposal | an IR node that carries the `rule_mapping` + policy value on the IR, so a program declares its own effect surface; reuses the existing `overlay/policy` module | delegate (this session) | the codemode research found the effect surface is a property of the runner, not the program | one proposal doc + one map row, committed locally in the language repository (`43ec66a`, 2026-12-04) | **done** — `docs/world/proposed/ir-outbox.md` (language repository), verify exits 0, grounded in `tree.gleam` / `dag_json.gleam` / `overlay/policy.gleam` / `overlay.gleam` |
+| `surface-envelope` proposal | the effect surface is declared in the CAR envelope (the header that is not part of the CID hash), not in a new IR node; the declaration is a request from the program, not a grant from the host; reuses the existing `overlay/policy` module | delegate (this session) | the codemode research found the effect surface is a property of the runner, not the program; the IR-level Outbox was rejected because a grant belongs to the host, not the program | one proposal doc + one map row, committed locally in the language repository (`232bec0`, 2026-12-05) | **done** — `docs/world/proposed/surface-envelope.md` (language repository), verify exits 0, grounded in `car.gleam` / `cid.gleam` / `overlay/policy.gleam` / `overlay.gleam` |
 
 The proposal is the first of the "ask the language" gaps to be written down as a real ask. It does
 not land until the language repository reviews it; the codemode work that depends on it (Phase 3's
@@ -36,12 +36,12 @@ clean before the larger work.
 | F3 — effect-surface drift guard | the drift guard compares `lib/render-helpers.mjs`'s `POLICY_FIELDS` against `test/fixtures/rule_mapping.gleam`; add the check that the guard names every effect row of `guides/eyg-surface.tsv` (the `test/host-coverage.test.mjs` row) and that the two agree. | delegate | `node bin/agent/gen-surface.mjs --check` or `test/host-coverage.test.mjs` fails | the test row + the surface file regeneration; a local commit | `test/host-coverage.test.mjs` passes; `gen-surface.mjs --check` passes; the drift is caught by a test, not by a person |
 | F4 — script failure line | a `eyg script` failure prints a stack, not a line naming the install and the command run. Add the `runnerFailureLine` shape to the script path (it exists for the run path). | delegate | a script failure is unreadable | the failure line in the script path + a test; a local commit | a script failure prints one line naming the install and quoting the command |
 
-## Phase 3 — coverage and the Outbox-dependent work
+## Phase 3 — coverage and the envelope-dependent work
 
 | item | what | owner | trigger | cost | done |
 | --- | --- | --- | --- | --- | --- |
 | M1 — persona-effect coverage | no persona pass has asked for `CreateKey`, `Env`, `Exit`, `EYGParse`, `Flip`, `Sign` or `StandardIn`. Write the persona whose task cannot be done without one of them, run it, re-read `node bin/agent/persona-coverage.mjs --gap`. | delegate | `persona-coverage.mjs --gap` prints the seven-effect list | one persona + one run + the re-read; a local commit of the record | the seven-effect list shrinks or disappears from `--gap` |
-| F2 — declare a per-domain policy on the IR | once the `ir-outbox` proposal lands in the language, use the `Outbox` node to gate codemode's effects on a per-domain policy the program names, instead of the CLI's `rule_mapping`. | delegate | the `ir-outbox` proposal lands (Phase 0) | the guard/tool reads the `Outbox` node; a local commit | a codemode program declares its effect surface in its IR; the CLI's `rule_mapping` is the fallback, not the source |
+| F2 — declare the effect surface in the envelope | once the `surface-envelope` proposal lands in the language, the runner reads the surface declaration from the CAR envelope and uses it as the `rule_mapping`, instead of the CLI's default. | delegate | the `surface-envelope` proposal lands (Phase 0) | the guard/tool reads the envelope declaration; a local commit | a codemode program's effect surface is declared in its envelope; the CLI's `rule_mapping` is the fallback, not the source |
 
 ## Phase 4 — the "ask the language" gaps, parked with their trigger
 
@@ -64,7 +64,7 @@ is visible.
 - Phase 1: the tree builds, `node --test 'test/*.mjs'` passes, F1/S1/S2 are committed locally.
 - Phase 2: `test/host-coverage.test.mjs` and `gen-surface.mjs --check` pass; F3/F4 committed.
 - Phase 3: `persona-coverage.mjs --gap` no longer prints all seven effects (M1); F2 lands when the
-  Outbox proposal does.
+  surface-envelope proposal does.
 - Phase 4: each parked gap's trigger is named on its record; none is re-litigated in this plan.
 - Neither repository is pushed; local commits only. Every dated claim carries `@measured` or the
   date; nothing unverified is stated as fact.
