@@ -174,6 +174,38 @@ this page. The tool refuses rather than running a program unchecked: a relative
 path answers `policy must be an absolute path, got <policy>` and a path with no file
 answers `policy module not found: <policy>`.
 
+## How the policy gets applied: the entry file
+
+The CLI has no `--policy` flag. The assignment is a file the package writes and the CLI runs.
+For a call, the package writes three files into a scratch directory:
+
+1. `program.eyg` - the model's source, wrapped in a `run` function
+2. `policy.eyg` - the policy module you named (imported, not inlined)
+3. `entry.eyg` - imports the guard, the policy, and the program, and calls the guard
+
+The entry is the assignment: it is the file that says "this policy decides this program." The
+CLI runs `eyg run entry.eyg`, the guard applies the policy around every effect in the program,
+and a refusal is a value the program reads. No flag, no special CLI feature, just a file the
+CLI already knows how to run.
+
+If you want to do this by hand, outside the package, the shape is:
+
+```eyg
+// entry.eyg
+import guard
+import my_policy
+import my_program
+
+guard.run(my_policy, my_program)
+```
+
+```sh
+eyg run entry.eyg
+```
+
+The guard is `host/guard.eyg` in this package. The policy is any module that returns
+`Policy({})`. The program is any EYG source. That is the whole mechanism.
+
 ## Prove the policy answered
 
 Call `action: "effects"` and read the rows, `effect | policy field | decision`, whose header

@@ -3,7 +3,7 @@ id: gap.duplication-literals-in-prose
 type: entity
 owner: delegate
 status: superseded
-verified_at: 2026-12-06
+verified_at: 2026-12-07
 verify: "grep -qF 'line-count' bin/agent/doc-checks.mjs && ! grep -qF '75 appear verbatim' notes/pi-eyg-codemode-policy-record-extension.md"
 confidence: high
 sources: [notes/pi-eyg-codemode-policy-record-extension.md, bin/agent/doc-checks.mjs, policies/agent-roots.eyg, policies/spawner-effects.eyg, docs/world/entities/gap.policy-record-extension.md, notes/spawner-effect-allowlist.md]

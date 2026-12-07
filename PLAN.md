@@ -59,6 +59,130 @@ is visible.
 | `gap.grant-polish-undecided` | a live proof of the N-call duration + a deadline shape | drive one RPC session that spends a 2-call grant; decide the deadline shape before adding a field |
 | `gap.language-skill-home-undecided` | a decision on where the skill package lives | the operator's call; the measurement and recommendation are in `notes/pi-codemode-language-skill-packaging.md` |
 
+## Phase 5 — policy model research
+
+These are design questions, not implementation tasks. Each item names the question, what the
+current model already does, what it does not do, and the sub-questions that a decision must
+answer. The output of each item is a note in `notes/` with the decision and its reason, and a
+task set for the implementation that follows.
+
+| item | question | what the current model does | what it does not do | sub-questions for the decision |
+| --- | --- | --- | --- | --- |
+| P5-A — cascading permissions | Can a session have a system-wide policy, a workspace-local policy, and an agent/persona-specific policy, and have them compose per-effect? | One policy file decides every effect for the whole session. Resolution is a linear chain of 6 slots (argument → grant → spawner → project settings → `EYG_POLICY` → package default); the first slot that names a module wins. The `policy` argument can only narrow; a grant can widen. There is no per-effect composition: the winning module is the one for the whole session. | No layering: you cannot say "system-wide allows read, workspace denies write in this directory, agent denies fetch" and have all three apply. No per-effect override: the winning module decides every field, not just the ones it names. No path-scoped policy: the policy is one file for the whole session, not a set of files each scoped to a path prefix. | 1. What does "compose" mean: layering (most specific wins per-effect), intersection (all must agree), union (any can allow), or override (most specific can narrow but not widen)? 2. Where do the layers live: system-wide in `$HOME/.pi/eyg-policy.eyg`, workspace in `.pi/settings.json` `eyg.policy`, agent in the spawner's `EYG_SUBAGENT_POLICY`? 3. Does a layer that names no field inherit from the layer below it, or does a missing field default to deny? 4. How does the guard apply a composed policy: does it call each layer's rule in order until one answers, or does it merge the records first and call one rule? 5. What does the refusal message say: which layer denied, and what was the decision of the layers below it? |
+| P5-B — dependent policies | Can a policy decision depend on something other than the value of the effect being asked? | A rule is a stateless function of the effect's value: `(value) -> Pass(value) \| Mock(reason)`. The rule can read the value (e.g., the path in a `WriteFile` request) and decide based on it. The policy module can read the environment at the top of the module (outside the guard), so a rule can close over a value the module computed. | No state between effects: a rule cannot know what effects the program has already performed, so "allow `WriteFile` only if `ReadFile` succeeded first" is not expressible. No path-scoped policy set: the policy is one file, not a set of files each scoped to a path prefix, so "different rules for `/workspace` than for `/home`" requires one rule that matches on the path string. No override mechanism: there is no password, token, or human-in-the-loop that lets the operator override a denial for one effect. `/eyg-grant` is a session-level widening, not a per-effect override. No conditional between effects: "allow `Fetch` only if `WriteFile` to a log succeeded" is not expressible because the rule has no memory of the `WriteFile`. | 1. Path-dependent policies: should the policy be a set of files, each with a `scope` field naming a path prefix, with a resolution order (most specific prefix wins)? Or should the policy remain one file, and the rule match on the path? 2. Stateful rules: does the policy model need a mutable context that the rule reads and writes, so a rule can remember what was allowed before? If so, what is the shape of the context, and who owns it (the guard, the policy module, the session)? 3. Conditional between effects: is "allow A if B was allowed" a policy question or a program question? The program can check B's result before asking for A; the policy cannot see B's result. Should the policy be able to see the program's effect history? 4. Override mechanism: should there be a per-effect override, where the operator answers a denial with a token that lets the guard perform the effect once? Or is `/eyg-grant` (session-level widening) sufficient, and the per-effect override is a different mechanism with a different name? 5. Password for overriding: if the override is a token, where does the token live (the policy module, the session, the environment), and how does the operator provide it (a prompt, an environment variable, a file)? |
+
+### P5-A — initial research: what the current model already gives you
+
+The current resolution chain is already a form of cascading, but it cascades the **module**, not
+the **decision**. One module wins, and that module decides every field. The chain is:
+
+1. The `policy` argument of the call (narrow only)
+2. A session grant made with `/eyg-grant`
+3. The spawner's `EYG_SUBAGENT_POLICY` (subagent sessions only)
+4. `eyg.policy` in `.pi/settings.json`
+5. `EYG_POLICY` environment variable
+6. `policies/agent-roots.eyg` (package default)
+
+The first slot that names a module wins. The winning module's record decides every field. A
+field the record does not name is a type error in the guard (the guard expects a function for
+each of the 19 fields it names), so a partial record is not a layer — it is a broken module.
+
+What this means for cascading: the current model **cannot** layer. If you want system-wide to
+allow read, workspace to deny write in one directory, and agent to deny fetch, you need one of:
+
+- **A composed module**: a module that imports all three and merges their records. The merge is
+  manual: the composed module names each field and calls the right layer's rule. This works today
+  with no language change, but it is a file the operator writes, and it is one file per
+  composition. The `gap.policy-record-extension` record is the ask for a language-level shape that
+  makes this shorter.
+- **A per-field resolution chain**: the guard calls each layer's rule for a field, in order, until
+  one answers `Pass` or `Mock`. A layer that answers `None` ("I don't decide this field") passes
+  to the next. This requires the policy record to have an optional field (a field that can be
+  absent), which the current record shape does not have — a missing field is a type error.
+- **A path-scoped policy set**: the policy is a list of `{scope: path_prefix, module: path}`
+  pairs, and the guard resolves the path to the most specific scope before calling the rule. This
+  requires the guard to know about scopes, which it does not today.
+
+The cheapest path to a working cascading model is the composed module: it works today, it requires
+no language change, and it is one file the operator writes. The cost is that the file is manual
+and the merge is explicit. The `gap.policy-record-extension` ask is what would make it shorter.
+
+### P5-B — initial research: what the current model already gives you
+
+A rule is `(value) -> Pass(value) \| Mock(reason)`. The rule can read the value, which means it
+can decide based on the path, the host, the method, any field of the effect's record. The policy
+module runs at the top of the guard, outside the checks, so it can read the environment, read a
+file, compute a value, and close over it in the rules it returns. This means:
+
+- **Path-dependent decisions work today**: a rule that matches on the path string can allow
+  `/workspace` and deny `/home`. The rule is `(req) -> match !string_starts_with(req.path, "/workspace/") { True(_) -> Pass(req) | False(_) -> Mock("denied") }`. This is one rule in one file, and it works.
+- **Environment-dependent decisions work today**: the policy module can read `EYG_ENV` or any
+  environment variable at the top of the module and close over it. A rule that allows `Fetch`
+  only when `EYG_ENV == "production"` is expressible.
+- **State between effects does not work**: the rule has no memory. It cannot say "allow `WriteFile`
+  only if `ReadFile` succeeded on the same path." The guard does not pass the effect history to the
+  rule, and the rule has no mutable state.
+- **Conditional between effects does not work**: the rule cannot see what other effects the program
+  has performed or will perform. "Allow `Fetch` only if `WriteFile` to a log succeeded" is not
+  expressible in the policy. It is expressible in the program: the program checks the `WriteFile`
+  result before calling `Fetch`. But the policy cannot enforce it.
+- **Override does not work**: there is no per-effect override. `/eyg-grant` widens the session's
+  policy, but it is a human act, not a rule. A password or token that the operator provides to
+  override a denial is not in the model.
+
+The cheapest path to dependent policies is: **the rule matches on the value, and the module closes
+over the environment.** This covers path-dependent and environment-dependent policies with no
+language change. State between effects and conditional between effects require a model change: the
+guard would need to pass the effect history to the rule, and the rule would need a mutable context.
+That is a language-side ask, not a package-side one.
+
+### Task sets
+
+**P5-A tasks (if the decision is "composed module, works today"):**
+
+1. Write `guides/how-to-compose-policies.md`: the pattern for a composed module that imports
+   system-wide, workspace, and agent policies and merges their records. One worked example.
+2. Add a `policies/composed-example.eyg` to the package: a composed module that imports
+   `deny-all` and `agent-roots` and merges them, showing the shape.
+3. Update `guides/how-to-write-a-policy.md` to link to the compose guide and to say "the current
+   model composes by importing and merging; a per-field resolution chain is a language-side ask
+   (`gap.policy-record-extension`)."
+4. Write the note: `notes/pi-codemode-cascading-permissions.md` with the decision, the reason,
+   and the trigger to revisit (the language ships the record extension shape).
+
+**P5-A tasks (if the decision is "per-field resolution chain"):**
+
+1. File the ask against the language: the policy record needs an optional field (a field that can
+   be absent, answered as `None` by the rule, meaning "I don't decide this field"). The guard
+   calls each layer's rule in order until one answers `Pass` or `Mock`.
+2. Write the guard change: the guard resolves a field by calling each layer's rule in order. A
+   rule that answers `None` passes to the next layer. The refusal message names the layer that
+   denied and the layers that passed.
+3. Write the policy shape: a list of `{module: path}` pairs, in resolution order. The guard
+   imports each and calls its rules in order.
+4. Write the note and the guide.
+
+**P5-B tasks (if the decision is "rule matches on value, module closes over environment"):**
+
+1. Write `guides/how-to-write-path-dependent-policies.md`: the pattern for a rule that matches on
+   the path, with one worked example for workspace vs. home vs. temp.
+2. Add a `policies/path-scoped-example.eyg` to the package: a policy with one rule per path
+   prefix, showing the shape.
+3. Update `guides/how-to-write-a-policy.md` to link to the path-dependent guide.
+4. Write the note: `notes/pi-codemode-dependent-policies.md` with the decision, the reason, and
+   the boundary: state between effects and conditional between effects are language-side asks,
+   not package-side.
+
+**P5-B tasks (if the decision is "stateful rules" or "override mechanism"):**
+
+1. File the ask against the language: the guard passes the effect history to the rule, and the
+   rule has a mutable context. The shape of the context is the question: a record of
+   `{effect_name: last_result}` pairs, or a free-form value the policy module defines.
+2. File the ask for the override: a per-effect override where the operator answers a denial with a
+   token. The token lives in the environment or a file, and the guard prompts the operator when a
+   rule answers `Mock` and the token is present.
+3. Write the note with the decision, the reason, and the trigger to revisit.
+
 ## Done criteria for the whole plan
 
 - Phase 1: the tree builds, `node --test 'test/*.mjs'` passes, F1/S1/S2 are committed locally.

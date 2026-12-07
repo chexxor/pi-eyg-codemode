@@ -3,7 +3,7 @@ id: gap.symlinks-escape-the-roots
 type: entity
 owner: delegate
 status: superseded
-verified_at: 2026-12-06
+verified_at: 2026-12-07
 verify: "grep -q '^superseded_by: host.refuses-symlink-paths' docs/world/entities/gap.symlinks-escape-the-roots.md && test -f docs/world/entities/host.refuses-symlink-paths.md && grep -q 'let under_link' host/guard.eyg && grep -q 'links:' lib/render-helpers.mjs"
 confidence: high
 sources: [host/guard.eyg, policies/agent-roots.eyg, bin/agent/refusal-probe.mjs, lib/render-helpers.mjs, test/fixtures/symlink-read-probe.eyg, test/fixtures/symlink-write-probe.eyg, test/fixtures/symlink-directory-probe.eyg, test/fixtures/search-walk.eyg, test/fixtures/self-write-probe.eyg, guides/eyg-surface.tsv, docs/world/entities/host.guard-boundary.md, docs/world/decisions/ADR-006-guard-in-package.md]

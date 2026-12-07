@@ -9,13 +9,20 @@ comparison against the built-in JavaScript codemode measured
 **EYG** is a small scripting language: everything is an expression, there are no statements,
 and the only route a program has to the outside world is a named effect -
 `perform ReadFile({path: "/abs/file", offset: 0, limit: 60})`. It has no effect that runs a
-shell command. **This package makes an EYG program a pi agent's coding tool**: the built-in
-JavaScript codemode is disabled, one tool `eyg` replaces `read`, `edit`, `write`, `bash`,
-`grep` and `ls`, and every program runs inside a guard this package ships
-(`host/guard.eyg`), so the host - not the program - decides every effect, per call, before the
-host performs it. A refused
+shell command. When you write and run your own EYG programs, the effect implementations you
+provide are your policy: you chose what `perform WriteFile(...)` does, so you already decided
+what the program can do. **This package is for the other case: a model writes the program, and
+you want the host to decide each effect before it performs it.** The built-in JavaScript
+codemode is disabled, one tool `eyg` replaces `read`, `edit`, `write`, `bash`, `grep` and
+`ls`, and every program runs inside a guard this package ships (`host/guard.eyg`), so the host
+- not the program - decides every effect, per call, before the host performs it. A refused
 effect is a value (`Error("write_file denied by policy: /abs/path")`), so the model reads the
 permission it was refused and acts on it; nothing happened on disk.
+
+The mechanism is an entry file the package writes: it imports the guard, a policy module, and
+the program, and the guard applies the policy around every effect in the program. The CLI runs
+the entry with `eyg run entry.eyg`; no `--policy` flag is needed because the entry **is** the
+assignment. `guides/how-to-write-a-policy.md` shows the pattern.
 
 The language, its compiler, and **its documentation** live elsewhere. Check the
 **EYG website, <https://eyg.run>** for details.

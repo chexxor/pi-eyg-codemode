@@ -3,7 +3,7 @@ id: guides.surface-arg-shapes
 type: entity
 owner: delegate
 status: current
-verified_at: 2026-12-06
+verified_at: 2026-12-07
 verify: "test \"$(awk -F'\\t' '$1==\"effect\"{n++} END{print n}' guides/eyg-surface.tsv)\" = 23 && test \"$(awk -F'\\t' '$1==\"effect\" && $4==\"\"{n++} END{print n+0}' guides/eyg-surface.tsv)\" = 0 && node bin/agent/gen-surface.mjs --check && test -f test/fixtures/effect-args.tsv && node bin/agent/misshape-probe.mjs --program test/fixtures/misshaped-ask.eyg 2>&1 | grep -q 'guides/eyg-surface.tsv'"
 confidence: high
 sources: [guides/eyg-surface.tsv, bin/agent/gen-surface.mjs, test/fixtures/effect-args.tsv, test/fixtures/effect-args.PROVENANCE.md, test/fixtures/rule_mapping.gleam, lib/render-helpers.mjs, notes/pi-codemode-surface-arg-shapes.md, docs/world/entities/gap.surface-rows-name-no-argument.md]
