@@ -3,7 +3,7 @@ id: personas.coverage-gap
 type: entity
 owner: delegate
 status: current
-verified_at: 2026-12-05
+verified_at: 2026-12-06
 verify: "node bin/agent/persona-coverage.mjs --gap --before 2026-11-30 | grep -q 'never performed: AppendFile' && node bin/agent/persona-coverage.mjs --persona 2026-11-30-delegator | grep -q 'AppendFile' && grep -q 'eyg_subagent' personas/2026-11-30-delegator/persona.md && grep -q 'extern' personas/2026-11-30-delegator/persona.md && node --test test/persona-tally.test.mjs > /dev/null && grep -q 'subagent_calls' personas/pass-records.json && node bin/agent/persona-coverage.mjs --gap | grep -q 'effects performed: 16 of 23'"
 confidence: high
 sources: [bin/agent/persona-coverage.mjs, bin/agent/persona-run.mjs, personas/pass-records.json, personas/2026-11-30-delegator/persona.md, extensions/eyg-codemode.ts, lib/render-helpers.mjs, test/persona-tally.test.mjs, test/render-helpers.test.mjs, notes/pi-codemode-delegator-persona.md, notes/pi-codemode-persona-coverage-residual.md]

@@ -3,7 +3,7 @@ id: doc-checks.headings
 type: entity
 owner: delegate
 status: current
-verified_at: 2026-12-05
+verified_at: 2026-12-06
 verify: "node bin/agent/doc-checks.mjs headings | grep -qx 'headings: ok'"
 confidence: medium
 sources: [bin/agent/doc-checks.mjs, test/doc-checks.test.mjs, README.md, guides/first-session.md]

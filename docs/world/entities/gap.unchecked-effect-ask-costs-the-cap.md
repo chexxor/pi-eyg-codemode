@@ -3,7 +3,7 @@ id: gap.unchecked-effect-ask-costs-the-cap
 type: entity
 owner: delegate
 status: superseded
-verified_at: 2026-12-05
+verified_at: 2026-12-06
 verify: "grep -qF 'handle Hash(({algorithm, bytes}, resume)' host/guard.eyg && node bin/agent/misshape-probe.mjs --program test/fixtures/unchecked-ask-misshape-sign.eyg 2>&1 | grep -q '1 mis-shaped ask(s) named by the check' && node bin/agent/refusal-probe.mjs --program test/fixtures/unchecked-ask-wellshaped.eyg 2>&1 | grep -q 'the four unchecked effects answered'"
 confidence: high
 sources: [host/guard.eyg, notes/pi-codemode-unchecked-effect-pins.md, test/fixtures/unchecked-ask-misshape.eyg, test/fixtures/unchecked-ask-misshape-eygparse.eyg, test/fixtures/unchecked-ask-misshape-hash.eyg, test/fixtures/unchecked-ask-misshape-sign.eyg, test/fixtures/unchecked-ask-wellshaped.eyg, bin/agent/misshape-probe.mjs, bin/agent/refusal-probe.mjs, notes/pi-codemode-misshaped-ask.md, docs/world/entities/codemode.effect-surface.md, docs/world/traps.md]

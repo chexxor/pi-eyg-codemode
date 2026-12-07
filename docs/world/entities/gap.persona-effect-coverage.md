@@ -3,7 +3,7 @@ id: gap.persona-effect-coverage
 type: entity
 owner: delegate
 status: current
-verified_at: 2026-12-05
+verified_at: 2026-12-06
 verify: "node bin/agent/persona-coverage.mjs --gap | grep -q 'never performed: CreateKey' && grep -q 'up to six concrete changes' personas/2026-11-30-delegator/persona.md"
 confidence: medium
 sources: [bin/agent/persona-coverage.mjs, personas/pass-records.json, guides/eyg-surface.tsv, notes/pi-codemode-delegator-persona.md, personas/2026-11-30-delegator/persona.md]
