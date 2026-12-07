@@ -185,7 +185,7 @@ The persona data says the residual is syntax. The fix is content, not code:
 
 This is the only item that needs the **language repo**, and it is the biggest. The plan is
 written and grounded (`notes/pi-codemode-f2-envelope-plan.md`), re-derived against the local
-repo (`~/Git/eyg-lang`, branch `modula`, HEAD `73e2403`).
+language-repo checkout (branch `modula`, HEAD `73e2403`).
 
 - **The gap, stated precisely:** the effect-surface label vocabulary is a `pub const`
   (`rule_mapping`) in the language CLI's source. A bundle cannot declare a new label; and a host

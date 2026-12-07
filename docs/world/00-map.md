@@ -112,7 +112,7 @@ nothing here reads it at run time, and this tree never writes outside itself.
 
 ## Where to look for a claim
 
-- entities: 54 · invariants: 4 · decisions: 7 · runbooks: 3 · traps: 112
+- entities: 54 · invariants: 4 · decisions: 7 · runbooks: 3 · traps: 113
 - suspect right now: gap.install-guides-name-no-policy
 - re-check everything: `npm run world` · checks: `npm run world:lint` · regenerate this index: `npm run world:map`
 <!-- END GENERATED -->

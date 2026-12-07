@@ -1,6 +1,6 @@
 ---
 name: pi-codemode-f2-envelope-plan
-description: Project plan for F2, the effect-surface envelope declaration a bundle can carry and a host can read. Fixes the three broken foundations the prior review named (inflated value case, the CARv1 strict-decoder premise, unstated producer/partial-declaration semantics) and grounds every citation in paths and line numbers that exist in the local language repo (~/Git/eyg-lang, branch modula, HEAD 73e2403, read 2026-12-06).
+description: Project plan for F2, the effect-surface envelope declaration a bundle can carry and a host can read. Fixes the three broken foundations the prior review named (inflated value case, the CARv1 strict-decoder premise, unstated producer/partial-declaration semantics) and grounds every citation in paths and line numbers that exist in the local language-repo checkout (branch modula, HEAD 73e2403, read 2026-12-06).
 date: 2026-12-06
 status: proposed
 supersedes: ir-outbox
@@ -18,7 +18,7 @@ The per-item table at the end covers both the language-side and the codemode-sid
 The prior review (`ir-outbox`) reasoned from a **public snapshot** of the language repo.
 That snapshot does not match the local repo this operator actually has. Before any of its
 conclusions are reused, its citations were re-checked against
-`~/Git/eyg-lang` (branch `modula`, HEAD `73e2403`, read 2026-12-06):
+the local language-repo checkout (branch `modula`, HEAD `73e2403`, read 2026-12-06):
 
 | the review cited | the local repo has instead |
 | --- | --- |
@@ -281,7 +281,7 @@ declaration, which does not exist in the current codemode package).
 
 ## 5. The per-item table
 
-Owner legend: **L** = the language repo (`~/Git/eyg-lang`), **C** = the codemode package
+Owner legend: **L** = the language repo, **C** = the codemode package
 (this workspace, `pi-eyg-codemode`). "Cost" is an estimate of the work, in the sense of how
 much code and how much risk it carries, not wall-clock. "Done" is the falsifiable
 completion evidence.
