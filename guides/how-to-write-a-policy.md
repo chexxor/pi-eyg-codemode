@@ -19,10 +19,22 @@ The steps are:
 | 1 | the `policy` argument of this call, honoured only when it names the policy a lower row already chose or the narrowest policy this package ships (`deny-all`), so it can only narrow; any other name is refused and the refusal names the name it refused |
 | 2 | a grant the operator made in this session with `/eyg-grant`, for one tool call, N calls or the rest of the session |
 | 3 | the policy the spawner of a subagent session named (`EYG_SUBAGENT_POLICY`), read only when `EYG_CODEMODE_DEPTH` says this package started the process - so a spawner can narrow a child in a project that names its own policy |
-| 4 | `eyg.policy` in `.pi/settings.json` - a policy shipped in this package (`agent-roots`, `deny-all`, `spawner-effects`) or an absolute path to a module of your own |
-| 5 | `EYG_POLICY`, the environment variable of the pi process |
-| 6 | `policies/agent-roots.eyg`, the policy in the package, which is what you get if you set nothing |
+| 4 | the persona's policy, read from `personas/<name>/policy.eyg` when the session is started as a named persona - a stable role, not a one-off spawner; the slot is between the spawner and the project key, and it replaces the lower slots, it does not merge with them |
+| 5 | `eyg.policy` in `.pi/settings.json` - a policy shipped in this package (`agent-roots`, `deny-all`, `spawner-effects`) or an absolute path to a module of your own |
+| 6 | `EYG_POLICY`, the environment variable of the pi process |
+| 7 | `policies/agent-roots.eyg`, the policy in the package, which is what you get if you set nothing |
 | if none exists | the tool refuses to run anything rather than run unchecked |
+
+The cascade composes by **replace**, not by merge: exactly one module wins, and the others are
+skipped. The unit of the decision is the whole record of rules, not one rule. A higher slot that
+names a policy replaces the lower one (and only when it narrows). The precedence rule is
+**deny-wins**: a higher-trust layer's deny cannot be weakened by a lower-trust layer. The
+`policy` argument already can only narrow, which is deny-wins in disguise. The axes that compose
+are the **trust axis** (higher-trust layer's deny cannot be weakened by a lower-trust layer) and
+the **location axis** (a subdirectory cannot widen what the workspace denied). The **identity
+axis** (a persona's policy) composes by replace: the persona's policy replaces the lower slots,
+it does not merge with them. `docs/world/decisions/ADR-007-cascading-policy-composition.md`
+carries the decision and the rationale.
 
 A grant is the operator answering a refusal, so the widening is a human act: the tool has no
 parameter through which a program could choose a wider module, and the grant's own record is a
