@@ -4,7 +4,7 @@ type: adr
 owner: human
 status: suspect
 verified_at: 2026-12-08
-verify: "test -f docs/world/decisions/ADR-007-cascading-policy-composition.md && grep -q 'Composition model: replace' docs/world/decisions/ADR-007-cascading-policy-composition.md && grep -q 'Precedence rule: deny-wins' docs/world/decisions/ADR-007-cascading-policy-composition.md && grep -q 'personas/<name>/policy.eyg' docs/world/decisions/ADR-007-cascading-policy-composition.md && ! grep -Rqi 'cascading\\|layered-permission\\|policy-cascade' docs/world/decisions/"
+verify: "test -f docs/world/decisions/ADR-007-cascading-policy-composition.md && grep -q 'Composition model: replace' docs/world/decisions/ADR-007-cascading-policy-composition.md && grep -q 'Precedence rule: deny-wins' docs/world/decisions/ADR-007-cascading-policy-composition.md && grep -q 'personas/<name>/policy.eyg' docs/world/decisions/ADR-007-cascading-policy-composition.md"
 confidence: high
 sources: [notes/pi-codemode-cascading-permissions-research.md, guides/how-to-write-a-policy.md, policies/agent-roots.eyg, host/guard.eyg, docs/world/entities/gap.cascading-permissions-undecided.md, docs/world/entities/pi.policy-config.md, docs/world/entities/overlay.policy-rules.md]
 supersedes: null
