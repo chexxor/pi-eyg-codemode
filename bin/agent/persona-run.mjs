@@ -15,6 +15,11 @@
 //       [--persona <p> --model <m> --timeout <cap s> --exit <n> --killed true|false]
 //   node bin/agent/persona-run.mjs --transcript <after.jsonl> --compare <before.jsonl>
 //
+// When the persona's directory holds a `policy.eyg`, the pass also gets `EYG_PERSONA`
+// naming that directory, so every `eyg` call the session makes runs under the persona's
+// policy and not under the project's; a persona without one is prompt-only, and the pass
+// runs exactly as it did before the slot existed.
+//
 // Every pass writes a record beside its transcript (`<transcript>.meta.json`, or the
 // path given by --record): the wall it was given, the clock it ran on, the model it was
 // given, its exit status and the tally. Transcripts are megabytes of one machine's
@@ -31,7 +36,7 @@
 import { spawn } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 
 // Everything this script counts is inside the package: the records it writes are tracked and
 // carry no machine's absolute path, and the universe of effects it measures coverage against
@@ -273,11 +278,12 @@ function providerErrors(rows) {
 
 // A record is the part of a pass that survives as evidence: the wall it was given, the clock
 // it ran on, the model it was given, its exit status and the tally.
-function passRecord({ transcript, rows, counts, calls, surface, persona, project, model, provider, thinking, capS, startedAt, endedAt, exit, killed, bytes }) {
+function passRecord({ transcript, rows, counts, calls, surface, persona, personaPolicy, project, model, provider, thinking, capS, startedAt, endedAt, exit, killed, bytes }) {
   const fromTranscript = sessionFacts(rows);
   return {
     transcript: portablePath(transcript),
     persona: persona ?? null,
+    persona_policy: personaPolicy ?? null,
     project: portablePath(project ?? fromTranscript.cwd ?? null),
     model: model ?? null,
     provider: provider ?? null,
@@ -310,7 +316,7 @@ function wallOf(start, end) {
 function mergeRecord(previous, next) {
   if (!previous) return next;
   const merged = { ...next };
-  for (const key of ["cap_s", "pi_exit", "killed_at_cap", "started_at", "model", "provider", "thinking", "persona", "project", "transcript_bytes", "session_id", "wall_s", "ended_at"]) {
+  for (const key of ["cap_s", "pi_exit", "killed_at_cap", "started_at", "model", "provider", "thinking", "persona", "persona_policy", "project", "transcript_bytes", "session_id", "wall_s", "ended_at"]) {
     if (merged[key] == null && previous[key] != null) merged[key] = previous[key];
   }
   return merged;
@@ -387,6 +393,18 @@ function parseArgs(argv) {
   return out;
 }
 
+// The persona directory's `policy.eyg` is the boundary the `EYG_PERSONA` slot binds when a
+// launcher names it. A persona without one is prompt-only: EYG_PERSONA stays unset and the
+// pass runs under the project's policy chain as it always did - naming a persona directory
+// with no policy.eyg would otherwise refuse every call in the pass, because the slot
+// refuses an unresolvable value rather than falling through to a wider slot
+// (`notes/pi-codemode-persona-launcher-plan.md`).
+function personaPolicyPath(persona) {
+  const dir = resolve(dirname(persona));
+  const policy = join(dir, "policy.eyg");
+  return existsSync(policy) ? { dir, policy } : null;
+}
+
 // The argv a persona session is started with. A persona gets only the tools named here, so a
 // persona meant to reach the spawner has to name `eyg_subagent`: every pass before 2026-11-30
 // was run with `--tools eyg` and never saw the tool at all.
@@ -413,9 +431,13 @@ function runPass(args) {
   const prompt = readFileSync(persona, "utf8");
   const out = args.out ?? join(project, "run.jsonl");
   const argv = sessionArgv(args);
+  const boundary = personaPolicyPath(persona);
 
   if (args.dryRun) {
     console.log(`persona-run: would run pi in ${project} with argv: ${argv.join(" ")} <prompt of ${prompt.length} chars>`);
+    console.log(boundary === null
+      ? `persona-run: ${resolve(dirname(persona))} holds no policy.eyg; the persona would be prompt-only`
+      : `persona-run: the pass would get EYG_PERSONA=${boundary.dir}`);
     console.log(`persona-run: transcript would be written to ${out}`);
     return;
   }
@@ -423,11 +445,15 @@ function runPass(args) {
   const cap = Number(args.timeout ?? PASS_CAP_S) * 1000;
   const startedAt = new Date().toISOString();
   console.log(`persona-run: starting a pass in ${project}; transcript to ${out}; cap ${cap / 1000} s`);
+  console.log(boundary === null
+    ? `persona-run: no policy.eyg beside the persona file; the persona is prompt-only for this pass`
+    : `persona-run: EYG_PERSONA=${boundary.dir}; every call runs under the persona's policy`);
   // stdin is "ignore", not the default "pipe": a spawn left with an open pipe stdin makes
   // pi wait for input it never gets, and the pass writes 0 bytes and no stderr (measured
   // 2026-11-28: stdin inherit 47107 bytes, stdin ignore 45256 bytes, stdin pipe 0 bytes).
   let killed = false;
-  const child = spawn("pi", [...argv, prompt], { cwd: project, stdio: ["ignore", "pipe", "pipe"] });
+  const spawnEnv = boundary === null ? process.env : { ...process.env, EYG_PERSONA: boundary.dir };
+  const child = spawn("pi", [...argv, prompt], { cwd: project, stdio: ["ignore", "pipe", "pipe"], env: spawnEnv });
   // Stream, do not buffer: pi writes the JSONL as it goes, and a pass killed by the cap
   // still leaves a transcript talliable up to the call it reached.
   writeFileSync(out, "");
@@ -450,6 +476,7 @@ function runPass(args) {
       transcript: out, rows, calls, counts, surface,
       persona, project, model: args.model, provider: args.provider, thinking: args.thinking,
       capS: cap / 1000, startedAt, endedAt: new Date().toISOString(), exit: code, killed, bytes: text.length,
+      personaPolicy: boundary === null ? null : boundary.policy,
     });
     // A --record file is the tracked evidence: a pass updates its own row in the array
     // rather than replacing the file, so re-tallying never loses an earlier pass.
@@ -477,7 +504,7 @@ function printDelta(before, after) {
   }
 }
 
-export { parseJsonl, tally, classify, statusLine, toolText, evalPrintedNothing, BUCKETS, FRICTIONS, passRecord, sessionFacts, upsertRecord, PASS_CAP_S, askedEffects, refusedEffects, performedEffects, surfaceOf, snake, sessionArgv, providerErrors };
+export { parseJsonl, tally, classify, statusLine, toolText, evalPrintedNothing, BUCKETS, FRICTIONS, passRecord, personaPolicyPath, sessionFacts, upsertRecord, PASS_CAP_S, askedEffects, refusedEffects, performedEffects, surfaceOf, snake, sessionArgv, providerErrors };
 
 // Importing this file gives the tally; running it as a command starts a pass or reads one.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -487,12 +514,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const rows = parseJsonl(text);
     const before = tally(rows);
     if (args.record) {
+      const tallyBoundary = args.persona ? personaPolicyPath(args.persona) : null;
       const record = passRecord({
         transcript: args.transcript, rows, calls: before.calls, counts: before.counts, surface: before.surface,
         persona: args.persona, project: args.project, model: args.model, provider: args.provider,
         thinking: args.thinking, capS: args.timeout ? Number(args.timeout) : null,
         bytes: text.length, exit: args.exit ? Number(args.exit) : null,
         killed: args.killed === "true" ? true : args.killed === "false" ? false : null,
+        personaPolicy: tallyBoundary === null ? null : tallyBoundary.policy,
       });
       const count = upsertRecord(args.record, record);
       printRecord(record, args.record);

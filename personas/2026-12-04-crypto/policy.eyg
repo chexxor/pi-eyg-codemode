@@ -1,0 +1,118 @@
+// The policy of the 2026-12-04-crypto persona: a security engineer given one
+// crypto task in one directory. The role needs exactly what its task names -
+// one environment variable, computation, output - and nothing that persists or
+// leaves the machine, so the boundary is narrower than the package default in
+// every direction but one: `env` is not refused whole, it is narrowed to the
+// single variable the task reads.
+//
+// This module exports one function, `rules(ctx)`, and performs nothing itself:
+// the guard (`host/guard.eyg`) applies what it returns to every effect the
+// program performs. `ctx` is not used here: no decision this policy makes
+// depends on where the program is, and the slot the guard reads this from is
+// the persona slot (`EYG_PERSONA`), which sits between the spawner and the
+// project key - it replaces the slots below it, it does not merge with them
+// (`guides/how-to-write-a-policy.md`, "Which policy a call gets").
+//
+// This module is self-contained: the policy is written out here rather than
+// imported, so it imports nothing outside the package
+// (`invariant.policy-self-contained`) and a persona's whole boundary can be
+// read where it is used.
+//
+// Decision, one row per effect the guard names (the 23 in
+// `guides/eyg-surface.tsv`; 19 have a rule, 4 have none). A rule answers
+// `Pass(value)` to let the guard perform the effect, or `Mock(reason)` to have
+// it answer the program instead; for `Env` a refusal is `None({})`, because
+// Env returns Option and an unset variable is the honest shape of "not yours".
+//
+//   PERFORMED, unchanged
+//     Env                             - narrowed below to one variable, not
+//                                       passed whole: the caller's environment
+//                                       holds the tokens, and this role's task
+//                                       names exactly one variable
+//     CWD                             - where the program is, it changes nothing
+//     Now, Random, Sleep, Flip        - values the program already could have
+//     StandardOut, StandardError      - output of the program itself
+//     Exit                            - ends the program; Pass may rewrite the
+//                                       status, Mock cannot (Exit has no reply)
+//   REFUSED, with the effect's name in the reason the program sees
+//     ReadFile, ReadDirectory, WriteFile, AppendFile, MakeDirectory, DeleteFile,
+//     Search                          - the task is one in-memory program; a
+//                                       persona that needs files is a persona
+//                                       with a policy that says so
+//     Fetch                           - the network
+//     StandardIn                      - the input meant for the chat
+//     CreateKey                       - the task signs with a key it was given;
+//                                       Sign itself has no rule and stays
+//                                       available under every policy
+//   NO RULE (available under every policy)
+//     DecodeJSON, EYGParse, Hash, Sign - deterministic over values they were
+//                                       given; Sign is what this role uses
+//
+// <https://eyg.run/guides/cli-effects-reference> says what each effect does;
+// `policies/deny-all.eyg` is the shape this module follows, row for row.
+
+// Perform the effect with the value the program asked for, unchanged.
+let pass = (value) -> {
+  Pass(value)
+}
+
+// Refuse, with the text the program receives.
+let deny = (reason) -> {
+  (_) -> { Mock(reason) }
+}
+
+let append = (a, b) -> {
+  !string_append(a, b)
+}
+
+// Refuse an effect, naming it in the reason the program receives.
+let refuse = (effect) -> {
+  deny(append(effect, " denied by policy"))
+}
+
+// The environment variables this role's task names, and no others. They are
+// data, not code: an operator who wants another variable open copies this
+// policy and edits this list and nothing else.
+let allowed_env_names = ["EYG_TEST_KEY"]
+
+// Env is asked for one variable by name (`Env (String) -> Option(String)`).
+// A name on the list is performed; any other name is refused, and the program
+// sees None({}) - the shape Env's own reply type allows.
+let env_rule = (name) -> {
+  let allowed = !list_fold(allowed_env_names, False({}), (allowed_name, found) -> {
+    match found {
+      True(_) -> { True({}) }
+      False(_) -> { !equal(allowed_name, name) }
+    }
+  })
+  match allowed {
+    True(_) -> { Pass(name) }
+    False(_) -> { Mock(append(name, " is not an environment variable this policy reads")) }
+  }
+}
+
+let rules = (ctx) -> {
+  {
+    append_file: refuse("append_file"),
+    create_key: refuse("create_key"),
+    cwd: pass,
+    delete_file: refuse("delete_file"),
+    env: env_rule,
+    exit: pass,
+    fetch: refuse("fetch"),
+    flip: pass,
+    make_directory: refuse("make_directory"),
+    now: pass,
+    random: pass,
+    read_directory: refuse("read_directory"),
+    read_file: refuse("read_file"),
+    search: refuse("search"),
+    sleep: pass,
+    standard_error: pass,
+    standard_in: refuse("standard_in"),
+    standard_out: pass,
+    write_file: refuse("write_file")
+  }
+}
+
+{rules}

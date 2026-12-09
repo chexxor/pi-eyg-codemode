@@ -81,12 +81,13 @@ sweep() {
 }
 
 # Every EYG module this package ships has to parse and type-check: a policy that does not
-# compile decides nothing, a library that does not compile is a function nobody can call, and
-# a guard that does not compile runs no call at all. The CLI on `PATH` type-checks a module
+# compile decides nothing, a library that does not compile is a function nobody can call, a
+# persona's policy that does not compile binds no boundary, and a guard that does not
+# compile runs no call at all. The CLI on `PATH` type-checks a module
 # without running one, so this row needs no entry file.
 eyg_modules() {
   local f
-  for f in policies/*.eyg libraries/*.eyg host/*.eyg; do
+  for f in policies/*.eyg libraries/*.eyg host/*.eyg personas/*/policy.eyg; do
     eyg check "$f" > /dev/null || return 1
   done
   return 0

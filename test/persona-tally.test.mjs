@@ -6,9 +6,9 @@ import test from "node:test";
 import assert from "node:assert";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 
-import { parseJsonl, tally, statusLine, toolText, evalPrintedNothing, FRICTIONS, passRecord, sessionFacts, upsertRecord, PASS_CAP_S, askedEffects, refusedEffects, performedEffects, snake, sessionArgv, providerErrors } from "../bin/agent/persona-run.mjs";
+import { parseJsonl, tally, statusLine, toolText, evalPrintedNothing, FRICTIONS, passRecord, personaPolicyPath, sessionFacts, upsertRecord, PASS_CAP_S, askedEffects, refusedEffects, performedEffects, snake, sessionArgv, providerErrors } from "../bin/agent/persona-run.mjs";
 
 const fixture = readFileSync(join(import.meta.dirname, "fixtures", "persona-run.jsonl"), "utf8");
 const rows = parseJsonl(fixture);
@@ -125,6 +125,28 @@ test("a pass record carries the wall, the exit and the call count", () => {
   assert.equal(record.calls, 11, "the count the tally produced, not the model's summary");
   assert.equal(record.tool_ms, sessionFacts(rows).toolMs, "the transcript's own sum of call durations");
   assert.equal(record.started_at, "2026-11-29T00:00:00.000Z");
+});
+
+// The policy half of a persona travels with the pass only when the persona has one to
+// travel with: EYG_PERSONA names the persona directory, and the slot reads policy.eyg
+// from it - a directory without one would refuse every call in the pass, so the script
+// leaves the variable unset and the persona stays prompt-only.
+test("the persona's policy binds the pass only when the persona directory holds one", () => {
+  const dir = mkdtempSync(join(process.env.TMPDIR || "/tmp", "persona-policy-test-"));
+  try {
+    const personaFile = join(dir, "persona.md");
+    writeFileSync(personaFile, "You are a role.\n");
+    assert.equal(personaPolicyPath(personaFile), null, "a persona directory with no policy.eyg is prompt-only");
+    writeFileSync(join(dir, "policy.eyg"), "// a policy\n{rules}\n");
+    const boundary = personaPolicyPath(personaFile);
+    assert.deepStrictEqual(boundary, { dir, policy: join(dir, "policy.eyg") }, "the boundary is the directory the slot reads and the module it holds");
+    const record = passRecord({ transcript: "/scratch/run.jsonl", rows, calls, counts, persona: personaFile, personaPolicy: boundary.policy });
+    assert.equal(record.persona_policy, boundary.policy, "the record names the policy that bound the pass");
+    const plain = passRecord({ transcript: "/scratch/run2.jsonl", rows, calls, counts, persona: personaFile });
+    assert.equal(plain.persona_policy, null, "a pass with no persona policy records null, not a guess");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("re-tallying a pass updates its row rather than adding a second one", () => {
