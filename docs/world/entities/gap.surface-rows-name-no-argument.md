@@ -3,7 +3,7 @@ id: gap.surface-rows-name-no-argument
 type: entity
 owner: delegate
 status: superseded
-verified_at: 2026-12-08
+verified_at: 2026-12-09
 verify: "grep -q '^superseded_by: guides.surface-arg-shapes' docs/world/entities/gap.surface-rows-name-no-argument.md && test -f docs/world/entities/guides.surface-arg-shapes.md && test \"$(awk -F'\\t' '$1==\"effect\" && $4==\"\"{n++} END{print n+0}' guides/eyg-surface.tsv)\" = 0"
 confidence: high
 sources: [guides/eyg-surface.tsv, bin/agent/gen-surface.mjs, test/fixtures/rule_mapping.gleam, test/fixtures/unchecked-ask-misshape.eyg, notes/pi-codemode-new-user-persona.md, guides/tool-reference.md]

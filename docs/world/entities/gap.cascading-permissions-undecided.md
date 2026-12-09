@@ -3,7 +3,7 @@ id: gap.cascading-permissions-undecided
 type: entity
 owner: delegate
 status: superseded
-verified_at: 2026-12-08
+verified_at: 2026-12-09
 verify: "test -f notes/pi-codemode-cascading-permissions-research.md && grep -q 'Decide the composition model' notes/pi-codemode-cascading-permissions-research.md && test -f docs/world/decisions/ADR-007-cascading-policy-composition.md && grep -q 'Composition model: replace' docs/world/decisions/ADR-007-cascading-policy-composition.md && grep -q 'Precedence rule: deny-wins' docs/world/decisions/ADR-007-cascading-policy-composition.md && grep -q 'personas/<name>/policy.eyg' docs/world/decisions/ADR-007-cascading-policy-composition.md"
 confidence: high
 sources: [notes/pi-codemode-cascading-permissions-research.md, guides/how-to-write-a-policy.md, policies/agent-roots.eyg, host/guard.eyg, docs/world/decisions/ADR-007-cascading-policy-composition.md, docs/world/runbooks/runbook.next-milestone.md]
@@ -25,6 +25,8 @@ It closed on 2026-12-08, with the decision record in `docs/world/decisions/ADR-0
 The rationale for the decision: the merge is a language act that is not available in the installed CLI (`eyg v0.1.0`), and a tool act that reads both modules and combines their records would violate the invariant that a policy module is self-contained and imports nothing (`invariant.policy-self-contained`). The language has no record-merge builtin, and a policy module imports nothing, so the merge is either a language act (ask the language for a record-composition builtin or an `extends` on the policy record - the same ask as `gap.policy-record-extension`) or a tool act that reads both modules and combines their records before handing one to the guard. The decision is to keep replace: the six-slot order is already a cascade of one decision, and the unit of the decision is the whole record of rules.
 
 The implementation (tasks 4-6 in the research note) is not started until the decisions are made, and this record is the decision. The implementation is a separate milestone, and it moves a different file depending on the answer.
+
+The implementation landed on 2026-12-08, one milestone later: the persona slot reads `EYG_PERSONA` and is recorded in `docs/world/entities/pi.persona-policy-slot.md`, with the launchers in `guides/how-to-run-a-persona.md`. Task 4 (the tool-side merge) never applied, because task 1 chose replace.
 
 ## Not this
 

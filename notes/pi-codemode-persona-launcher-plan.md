@@ -4,12 +4,22 @@ description: The plan for applying a persona to a subagent or to any session a l
 date: 2026-12-08
 ---
 
+## Status
+
+Implemented 2026-12-08: tasks 1-5 landed (the `EYG_PERSONA` seam, the slot in the
+six-slot order with package-first resolution recorded in the guide's table, the first
+`policy.eyg` at `personas/2026-12-04-crypto/policy.eyg`, the spawner propagation with
+its test, and `persona-run.mjs` setting the variable when the persona directory holds a
+policy), and task 6 landed with the world-model claim `pi.persona-policy-slot` and
+`guides/how-to-run-a-persona.md`. The literal-content question stays a decision to
+record, not a task: ADR-007 stands unless separately amended.
+
 ## The question this answers
 
 Operator, 2026-12-08: is `bin/agent/persona-run.mjs` necessary to use the personas
 feature, and can a persona be applied to a subagent - a bash-spawned headless pi
 subprocess, a pi extension's subagent, or a subagent native to another harness
-(tau at `~/Git/tau/`, hermes, ohmypi)?
+(tau, hermes, ohmypi - checkouts on the operator's machine)?
 
 ## The fact that decides it
 
@@ -49,11 +59,11 @@ with it arrives with the implementation tasks below.
    child, but nothing sets a persona policy, because the slot does not exist yet.
 3. **Another harness's subagent.** A persona is harness-agnostic markdown. Tau has
    its own role system - named aliases for model and behavior settings plus a
-   sub-task-role catalog (`~/Git/tau/docs/agent-roles.md`, read 2026-12-08) - so a
+   sub-task-role catalog (the tau checkout's own `docs/agent-roles.md`, read 2026-12-08) - so a
    persona can be mapped to a tau role's prompt. But tau carries no EYG
-   integration: `grep -rlin eyg` over `~/Git/tau/docs/`, `README.md` and
+   integration: `grep -rlin eyg` over the tau checkout's `docs/`, `README.md` and
    `FEATURES.md` returns nothing (2026-12-08), and hermes/ohmypi are not checkouts
-   under `~/Git/` (2026-12-08). A subagent in such a harness that never spawns pi
+   on this machine (2026-12-08). A subagent in such a harness that never spawns pi
    gets the persona's prompt and none of this package's boundary - its effects are
    not policy-decided, because the guard ships with this package. The rule for any
    harness: if it can spawn pi, case 1 applies inside it; if it cannot, the persona

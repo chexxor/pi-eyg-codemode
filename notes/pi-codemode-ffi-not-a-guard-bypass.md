@@ -8,7 +8,7 @@ date: 2026-12-08
 
 ## The question
 
-The `~/Git/eyg-lang` workspace (read-only from here) has a working FFI
+The language repository's workspace (read-only from here) has a working FFI
 implementation on the `modula` branch under `spike/ffi/` plus the compiler and
 interpreter changes it argues for (`ADR-004-performance-ffi`). The question this
 session answered: does that FFI path open a security hole in this codemode
@@ -42,7 +42,7 @@ guard, and the FFI guard decides nothing the policy cares about.
 
 **The FFI targets builtins, not effects.**
 `@measured 2026-12-08 by `git show modula:spike/ffi/manifest.json`` (read from the
-`modula` branch of `~/Git/eyg-lang` without checking it out). Every entry's key is
+`modula` branch of the language repository without checking it out). Every entry's key is
 `["builtins.json", <name>]` with `<name>` one of `int_multiply`, `int_add`,
 `int_divide`, `int_subtract`, `base64_encode`, `list_fold`. All six are `!`-prefix
 builtins declared in `spec/builtins.json`. None is an effect label. The resolver's

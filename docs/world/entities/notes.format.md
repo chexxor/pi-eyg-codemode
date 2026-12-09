@@ -3,7 +3,7 @@ id: notes.format
 type: entity
 owner: delegate
 status: current
-verified_at: 2026-12-08
+verified_at: 2026-12-09
 verify: "for f in notes/*.md; do grep -q ^name: $f || exit 1; done && grep -q ^date: notes/pi-codemode-policy-inlining.md && ls notes/pi-eyg-codemode-*.md"
 confidence: high
 sources: [notes/pi-codemode-policy-inlining.md, notes/pi_codemode_host_gate.md, AGENTS.md]
