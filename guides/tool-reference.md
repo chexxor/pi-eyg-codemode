@@ -38,6 +38,7 @@ The sections:
 | environment | meaning |
 | --- | --- |
 | `EYG_POLICY` | absolute path to another policy module for the session |
+| `EYG_PERSONA` | a persona name or an absolute path to a persona directory: the slot reads `policy.eyg` from it and binds it as the session's policy, above the project key and below the spawner (`guides/how-to-run-a-persona.md`) |
 | `EYG_ALLOWED_ROOTS` | comma-separated absolute roots, replacing the session directory |
 | `EYG_CODEMODE_RUNNER` | absolute path to the binary a call runs in; it must take a mode word and then a file this package wrote |
 | `EYG_CODEMODE_TIMEOUT` | milliseconds for one call (the variable keeps its unit; the parameter does not) |
