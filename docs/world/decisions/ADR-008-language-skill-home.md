@@ -13,8 +13,8 @@ superseded_by: null
 
 ## Context
 
-The EYG language reference a model writes against lives in a separate package
-(`eyg-lang-skill`, a sibling checkout), declared by path in `.pi/settings.json` - the one line of
+The EYG language reference a model writes against lives in a separate package,
+a sibling checkout, declared by path in `.pi/settings.json` - the one line of
 this tree that reaches outside it. `gap.language-skill-home-undecided` carried the open question
 with three shapes: leave it outside, vendor it, or publish it and declare it by name. The note
 that carries the options and costs is `notes/pi-codemode-language-skill-packaging.md`, and its
