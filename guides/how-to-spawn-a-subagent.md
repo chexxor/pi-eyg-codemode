@@ -50,6 +50,13 @@ package started the process, and `resolveRoots` reads the spawner's roots before
 `eyg.roots` on the same condition. `EYG_CODEMODE_PI` names the `pi` binary when `PATH` does not
 carry it.
 
+The child inherits the rest of this session's environment, and that includes `EYG_PERSONA` when
+this session was started as a named persona: the child's calls run under the persona's policy, in
+the slot below the spawner's. A `policy` you name for the child travels as `EYG_SUBAGENT_POLICY`,
+and the spawner slot sits above the persona slot, so your word still decides for that child.
+`guides/how-to-run-a-persona.md` carries the launchers and the boundary a persona binds outside
+this package.
+
 ## Narrow it to a slice
 
 The child's policy is the one this session's settings name, or one you name with `policy` - and

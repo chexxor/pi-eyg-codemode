@@ -89,9 +89,9 @@ A session that already runs under a persona passes the policy to its children
 for free: `eyg_subagent` starts pi in the same working directory and the child
 inherits the parent's environment, so `EYG_PERSONA` reaches the child and the
 child's calls run under the persona's policy. `guides/how-to-spawn-a-subagent.md`
-carries what a child is given and what a child can never get; the persona adds
-one row to that table - the child's policy chain carries the persona slot,
-below the spawner's.
+carries what a child is given and what a child can never get, and names the
+inheritance: the child's calls run under the persona's policy, in the slot
+below a spawner's word.
 
 The spawner still outranks the persona for a child: a spawner that names
 `EYG_SUBAGENT_POLICY` decides over the child's policy, because the spawner
