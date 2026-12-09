@@ -66,13 +66,15 @@ persona seam; this note fills the one thing ADR-007 left open - **how a session 
 "started as a named persona"** - and adds the launcher surface. Ordered; each task
 names the file it moves.
 
-1. **Name the seam: `EYG_PERSONA=<name>`.** A proposal, not yet decided: env is the
+1. **Name the seam: `EYG_PERSONA=<name-or-path>`.** A proposal, not yet decided: env is the
    one surface every launcher can reach - bash sets it, an extension's `pi.exec`
    inherits it through `process.env`, any harness that spawns pi can pass it - and
    it matches the existing env surface (`EYG_POLICY`, `EYG_SUBAGENT_POLICY`,
    `EYG_ALLOWED_ROOTS`). ADR-007 already rejected a settings key for the policy's
-   location, so env is the decision-consistent choice. Done when the name is written
-   into the guide's slot table as the persona slot's source.
+   location, so env is the decision-consistent choice. The value is a persona **name**
+   (resolved against a personas directory) or an **absolute path** to a persona
+   directory - not policy content; see "Literal content" below. Done when the name is
+   written into the guide's slot table as the persona slot's source.
 2. **Add the slot.** `policySlots` in `lib/render-helpers.mjs` gains `persona`
    between `spawner` and `project`; `resolvePolicy` reads `EYG_PERSONA`, resolves
    the policy file, and skips the slot when it names nothing - the rule every slot
@@ -100,6 +102,49 @@ names the file it moves.
    `EYG_PERSONA` and checks the named slot, and `runbook.next-milestone.md` gains
    the row. Done when `node pi-simple-world-model/bin/world_verify.mjs` exits 0 on
    the new claim.
+
+## Literal content in an env var: name, path, or blob
+
+Operator question, 2026-12-08: can a subprocess spawner pass the persona definition
+literally in an env var instead of through a file ref? The persona has two halves and
+they answer differently.
+
+**The prompt half is already literal.** pi takes it as text: `--append-system-prompt
+<text>` accepts "text or file contents" (verified 2026-12-08 by `pi --help`), and
+`persona-run.mjs` passes the persona file's contents as the prompt argument, not a
+path. A spawner holding a persona in memory passes it with no file anywhere.
+
+**The policy half could be carried literally, mechanically, but the design says no to
+the persona slot.** Mechanically nothing blocks it: the tool already writes scratch
+files per call (`program.eyg`, `entry.eyg`, `extensions/eyg-codemode.ts:501-508`),
+the entry imports the policy by whatever path it is handed, the spawn is argv with no
+shell so quoting cannot be a hazard, and the pre-run `eyg check` type-checks a
+written blob the same as a module in place. Three grounded reasons not to:
+
+1. **A blob has no name, and ADR-007's identity axis exists because names are the
+   point.** The decision record rejected invocation grants for the persona slot as
+   "not a stable name"; a literal env blob is weaker still - no name at all. Every
+   artifact that cites a policy (`action: config`'s slot line, the refusal record,
+   the world-model claim's verify command) could only carry a byte count or a hash.
+2. **Every input the six-slot order takes is a path.** `resolvePolicy` resolves
+   modules; it does not carry content. A content-valued slot moves the tool one step
+   toward being a policy interpreter, which ADR-007 rejected for the merge option.
+3. **Reviewability is the policy's job to keep.** A path policy can be read in full,
+   `eyg check`ed, diffed, and snapshotted by the drift guard; a blob exists only while
+   the process does. (Exposure is not the difference - env is readable via
+   `/proc/<pid>/environ` to the same user, as a file on disk is - it is lifecycle.)
+
+The architecture already carries the "policy I composed in memory" case one layer up:
+the spawner slot (`EYG_SUBAGENT_POLICY`, a path, above the persona slot). A spawner
+that composes a policy writes it to a file and names it - the sanctioned per-invocation
+channel. For an external harness whose persona lives outside this package, task 1's
+name-or-path value reaches it without a blob.
+
+If literal transport is wanted anyway, the honest shape is a separate env var (say
+`EYG_PERSONA_POLICY_SOURCE`) the tool writes into the scratch directory as
+`persona-policy.eyg` and imports, with the record carrying its byte count and sha256 -
+and that amends ADR-007's stability rationale, so it is a decision to record, not a
+task to fold in. Recommendation: name-or-path, not blob.
 
 ## What this plan does not change
 
