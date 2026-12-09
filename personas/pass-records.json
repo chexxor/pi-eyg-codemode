@@ -459,5 +459,58 @@
       "library_calls": 2
     },
     "provider_errors": 0
+  },
+  {
+    "transcript": ".ai-work/crypto-pass/run.jsonl",
+    "persona": "personas/2026-12-04-crypto/persona.md",
+    "persona_policy": "personas/2026-12-04-crypto/policy.eyg",
+    "project": ".ai-work/crypto-pass",
+    "model": "qwen4-35b-a3b-ud-iq4_xs",
+    "provider": "strata-server",
+    "thinking": null,
+    "cap_s": 3600,
+    "started_at": "2026-12-09T17:43:43.532Z",
+    "ended_at": "2026-12-09T18:01:57.523Z",
+    "wall_s": 1094,
+    "tool_ms": 43617,
+    "pi_exit": 0,
+    "killed_at_cap": false,
+    "transcript_bytes": 5140165,
+    "session_id": "01a25be7-6f61-7034-ad77-2eb24b6aca5d",
+    "calls": 36,
+    "counts": {
+      "info action": 4,
+      "performed": 18,
+      "timeout": 1,
+      "parse refusal": 11,
+      "type mismatch": 2
+    },
+    "surface": {
+      "effects": [
+        "DecodeJSON",
+        "EYGParse",
+        "Env",
+        "Exit",
+        "Flip",
+        "Sign",
+        "StandardOut"
+      ],
+      "refused": [],
+      "actions": [
+        "config",
+        "effects",
+        "eval",
+        "list_functions",
+        "reference",
+        "run"
+      ],
+      "tools": [
+        "eyg"
+      ],
+      "extern_keeps": 0,
+      "subagent_calls": 0,
+      "library_calls": 0
+    },
+    "provider_errors": 0
   }
 ]

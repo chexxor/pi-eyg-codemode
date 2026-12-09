@@ -283,7 +283,7 @@ function passRecord({ transcript, rows, counts, calls, surface, persona, persona
   return {
     transcript: portablePath(transcript),
     persona: persona ?? null,
-    persona_policy: personaPolicy ?? null,
+    persona_policy: portablePath(personaPolicy),
     project: portablePath(project ?? fromTranscript.cwd ?? null),
     model: model ?? null,
     provider: provider ?? null,
