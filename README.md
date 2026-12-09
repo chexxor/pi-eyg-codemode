@@ -158,6 +158,7 @@ Each path this package ships, and what it is for:
 | `test/fixtures/surface.PROVENANCE.md` | where the surface file's builtin rows were captured, when, their checksum, and how to re-capture them |
 | `test/fixtures/rule_mapping.gleam` | the runtime's `rule_mapping` recorded verbatim, so the guard runs without the language repository present (`test/fixtures/rule_mapping.PROVENANCE.md`: where it came from, its checksums, how to refresh it) |
 | `skills/eyg-codemode/SKILL.md` | the pi skill loaded when a model writes EYG: the forms, what a refusal means, how to ask the registry |
+| `skills/eyg-basics/SKILL.md` | the hot-path subset of the language skill: the forms a first EYG program gets wrong, at ~15% of the full language-skill package's markdown (`docs/world/decisions/ADR-008-language-skill-home.md`) |
 | `guides/` | this package's tutorial, how-tos and tool reference, plus `eyg-surface.tsv`: the builtin rows and one effect row per name with the policy field that decides it |
 | `notes/`, `docs/world/`, `pi-simple-world-model/` | the decision record, the claims with the tool that checks them |
 

@@ -8,6 +8,15 @@ history, not as instructions for this tree. On 2026-11-19 the word "gate" was re
 
 ## Unreleased
 
+- **The persona story is proven, and the checks watch themselves.** The crypto persona ran its first
+  enforced pass under its own `policy.eyg` (36 calls, exit 0, 1094 s under the cap), moving
+  `persona-coverage --gap` from seven never-performed effects to two (`CreateKey`, `StandardIn`);
+  `.github/workflows/audit.yml` now runs `bin/agent/audit.sh` on push and PR with the official
+  prebuilt CLI; and one RPC session spent a 2-call grant live - two granted calls, then a refusal -
+  retiring the `UNVERIFIED` sentence in `pi.session-grants.md`. A new `skills/eyg-basics/SKILL.md`
+  (3,770 bytes, ~14% of the language-skill package's 27,457-byte skill markdown) carries the hot-path
+  pitfalls, and `ADR-008-language-skill-home.md` records the decision: the full language skill stays
+  a separate package, declared by path as it is today.
 - **A persona now exercises the spawner and the kept bindings.** `personas/2026-11-30-delegator` runs
   with `--tools eyg,eyg_subagent` (`sessionArgv` in `bin/agent/persona-run.mjs` takes the tool list),
   and `bin/agent/persona-coverage.mjs` prints what a pass touched against `guides/eyg-surface.tsv`

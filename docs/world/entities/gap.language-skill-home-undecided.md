@@ -2,16 +2,21 @@
 id: gap.language-skill-home-undecided
 type: entity
 owner: delegate
-status: current
+status: superseded
 verified_at: 2026-12-09
-verify: "grep -q 'eyg[-_]lang-skill' .pi/settings.json && grep -q language-skill docs/world/runbooks/runbook.next-milestone.md && ! ls docs/world/decisions/*language-skill* >/dev/null 2>&1"
+verify: "grep -q '^superseded_by: ADR-008-language-skill-home' docs/world/entities/gap.language-skill-home-undecided.md && test -f docs/world/decisions/ADR-008-language-skill-home.md && grep -q 'eyg[-_]lang-skill' .pi/settings.json"
 confidence: high
 sources: [.pi/settings.json, notes/pi-codemode-language-skill-packaging.md, docs/world/entities/usability.without-language-skill.md, docs/world/runbooks/runbook.next-milestone.md]
 supersedes: null
-superseded_by: null
+superseded_by: ADR-008-language-skill-home
 ---
 
-# Gap: the language-skill package's home is undecided, and it is this tree's one outside line
+# Gap: the language-skill package's home is decided, and the declaration stays this tree's one outside line
+
+Closed 2026-12-09 by `docs/world/decisions/ADR-008-language-skill-home.md`: the full language
+skill stays a separate package declared by path, and this package ships the hot-path subset
+(`skills/eyg-basics/SKILL.md`, 3,770 bytes against the 27,457-byte baseline). The record below is
+the question as it stood when it was open; its triggers are the ADR's trigger to revisit.
 
 `.pi/settings.json` declares the EYG language-skill pi package by path, one directory above
 this one (`@measured 2026-12-01` by `grep -q 'eyg[-_]lang-skill' .pi/settings.json`, and `pi list`

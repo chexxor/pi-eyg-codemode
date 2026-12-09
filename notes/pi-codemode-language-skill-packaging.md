@@ -67,3 +67,8 @@ by name. Both are written on the record that tracks the hole,
 `docs/world/entities/gap.language-skill-home-undecided.md`, whose `verify` fails once a decision
 record exists. Until then `README.md` and `AGENTS.md` say the skill is a separate package and
 `pi list` prints where the declaration resolves.
+
+**Closed 2026-12-09:** the decision landed as
+`docs/world/decisions/ADR-008-language-skill-home.md` - the full language skill stays a separate
+package, and this package ships the hot-path subset `skills/eyg-basics/SKILL.md`. The gap record is
+superseded by it; this note stays as the record of the options and their costs, which the ADR cites.

@@ -57,7 +57,7 @@ nothing here reads it at run time, and this tree never writes outside itself.
 | gap.eval-mode-answers-no-value | `action: eval` answers `[]` for every program, whatever the program computes. | delegate | 2026-12-09 |
 | gap.grant-polish-undecided | The mechanism is recorded and partly measured in `docs/world/entities/pi.session-grants.md`: a refusal carries the ask ... | delegate | 2026-12-09 |
 | gap.install-guides-name-no-policy | This page recorded the hole: neither install page at <https://eyg.run/guides> - `install-a-prebuilt-binary` and ... | delegate | 2026-12-09 |
-| gap.language-skill-home-undecided | `.pi/settings.json` declares the EYG language-skill pi package by path, one directory above this one (`@measured ... | delegate | 2026-12-09 |
+| gap.language-skill-home-undecided | Closed 2026-12-09 by `docs/world/decisions/ADR-008-language-skill-home.md`: the full language skill stays a separate ... | delegate | 2026-12-09 |
 | gap.one-host-check-not-transitive | Boundary fact 7 of `docs/world/entities/host.guard-boundary.md` refuses a program whose parse names a `handle` clause. | delegate | 2026-12-09 |
 | gap.persona-effect-coverage | `bin/agent/persona-coverage.mjs` unions every effect performed across the recorded persona passes and subtracts it from ... | delegate | 2026-12-09 |
 | gap.policy-record-extension | `guides/how-to-write-a-policy.md` tells an operator to copy the shipped policy nearest what they need and change the ... | delegate | 2026-12-09 |
@@ -107,6 +107,7 @@ nothing here reads it at run time, and this tree never writes outside itself.
 | ADR-004-doc-shape-for-two-readers | ## Context Three readers, and each needs a different thing from this tree: 1. | human | 2026-12-09 |
 | ADR-006-guard-in-package | ## Context Until 2026-11-22 the tool asked the CLI to do the deciding: it named a policy module and the program inline ... | human | 2026-12-09 |
 | ADR-007-cascading-policy-composition | ## Context The policy a call gets is chosen by a fixed six-slot order that *replaces* rather than *merges*: exactly one ... | human | 2026-12-09 |
+| ADR-008-language-skill-home | The EYG language reference a model writes against lives in a separate package (`eyg-lang-skill`, a sibling checkout), ... | human | 2026-12-09 |
 | ADR-005-grants-spawn-and-child-surface | ## Context Three mechanisms went in during 2026-11-20, each answering a different question the code could not answer ... | delegate | 2026-12-09 |
 | runbook.check-a-change | Costs are in `AGENTS.md`'s command table, dated where each was measured; they are not repeated here. | delegate | 2026-12-09 |
 | runbook.next-milestone | Each row is a claim whose `verify` still passes, which means the hole is still open. | delegate | 2026-12-09 |
@@ -114,7 +115,7 @@ nothing here reads it at run time, and this tree never writes outside itself.
 
 ## Where to look for a claim
 
-- entities: 55 · invariants: 4 · decisions: 8 · runbooks: 3 · traps: 116
+- entities: 55 · invariants: 4 · decisions: 9 · runbooks: 3 · traps: 116
 - suspect right now: ADR-007-cascading-policy-composition, gap.install-guides-name-no-policy
 - re-check everything: `npm run world` · checks: `npm run world:lint` · regenerate this index: `npm run world:map`
 <!-- END GENERATED -->

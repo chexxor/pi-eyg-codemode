@@ -26,10 +26,9 @@ another workspace at run time.**
   path in `.pi/settings.json` - the one line of this tree that reaches outside it, and the
   only reason a session here can see the language reference. `pi list` prints where each
   declared package resolves. A session that needs the language reference loads that
-  package; a session that needs the effect surface reads `guides/eyg-surface.tsv` here. Whether that
-  skill belongs inside this package or out as its own release is an open question, with its
-  evidence and its two triggers in
-  `docs/world/entities/gap.language-skill-home-undecided.md`.
+  package; a session that needs the effect surface reads `guides/eyg-surface.tsv` here. The
+  decision on its home is `docs/world/decisions/ADR-008-language-skill-home.md`: the full skill
+  stays a separate package, and this package ships the hot-path subset `skills/eyg-basics/`.
 
 ## The layout, and what each directory is for
 
@@ -39,7 +38,7 @@ writes the entry a call runs and spawns the installed binary on it through argv)
 `guides/eyg-surface.tsv`, the policy applied inside each · `lib/` the plain-JavaScript shapes shared by the
 tool and its tests · `libraries/` the EYG modules bound by the tool's `libraries`
 parameter · `policies/` the policies this package ships, each written out in full and importing
-nothing · `skills/` the pi skill a model reads before writing EYG · `test/` the unit test and the
+nothing · `skills/` the pi skills a model reads before writing EYG - `eyg-basics` (the language's hot path) and `eyg-codemode` (the harness side) · `test/` the unit test and the
 recorded `rule_mapping` snapshot the drift guard compares against, and `guides/eyg-surface.tsv` the generated surface · `guides/` the prose
 reference · `notes/` the trade-offs the code cannot show · `docs/world/` the claims with
 their verify commands · `pi-simple-world-model/` the vendored tool over those claims ·
@@ -166,7 +165,7 @@ What is installed here, `@measured 2026-11-18 by ls .agents/skills`: `eyg-run` a
 | an `eyg` command failed, or you need to type-check/measure a module | `eyg-run` |
 | a session starts, or you are about to record a decision | `note-keeping` |
 | a claim in `docs/world/` is about to be acted on, or the map and the tree disagree | `project-world-model` |
-| a model is about to write EYG into the `eyg` tool | `skills/eyg-codemode/SKILL.md` (the package's own skill) |
+| a model is about to write EYG into the `eyg` tool | `skills/eyg-basics/SKILL.md` for the language's forms, `skills/eyg-codemode/SKILL.md` for the harness side |
 
 **A skill that is wrong is a bug.** These are tracked in git, so a fix is a commit; record
 the reason in `notes/` with front-matter. A skill whose path claim points outside this tree
@@ -231,10 +230,12 @@ never put a workspace fact in a guide - a fact in two places drifts.
 - **No planning system.** `PLAN.md`, `NEXT.md`, `QUESTIONS.md`, milestones and stage checks are the
   language repository's; nothing here carries a queue. Trigger to port one: a task from the
   operator that spans several steps of its own.
-- **No CI.** There is no `.github/workflows` and no `entry.eyg` here. `bin/agent/audit.sh` is the
-  one command that runs the rows in the table above and prints what each cost; nothing in this
-  tree runs it, so a failing check is still something a person notices. Trigger for CI: the first
-  commit that lands with a failing check nobody saw.
+- **CI runs the audit, but nothing here watches it.** `.github/workflows/audit.yml` runs
+  `bin/agent/audit.sh` on push and pull request, with the official prebuilt CLI installed as the
+  install guides direct; the trigger for it - a failing check that landed unobserved - fired in
+  December 2026. The workflow's first real GitHub run happens when the operator pushes; until
+  then `bin/agent/audit.sh` is the one command that runs the rows in the table above and prints
+  what each cost.
 - **No release of the language carries a host, and this package does not wait for one.** The
   guard is this package's file (`host/guard.eyg`), so a fresh clone gets the checks with the
   package; what is copied from the language is its effect surface, recorded in
@@ -242,13 +243,6 @@ never put a workspace fact in a guide - a fact in two places drifts.
   --check` fails against an installed CLI whose labels differ - then re-capture the fixture the
   way `test/fixtures/rule_mapping.PROVENANCE.md` says and move
   `gap.runner-release-lacks-policy` and `gap.policy-runner-not-on-main` with the new output.
-- **No decision on where the language-skill package lives.** `.pi/settings.json` declares it from
-  outside this tree - the one line here that reaches outside - and the three shapes (leave it, vendor
-  it as `pi-simple-world-model/` is vendored, publish it and declare it by name) are unwritten down as
-  a decision (`gap.language-skill-home-undecided`; options and costs in
-  `notes/pi-codemode-language-skill-packaging.md`). It is the next milestone's first row. Trigger: the
-  upstream `SKILL.md` front-matter fix lands and a re-run beats the surface this package ships, or the first
-  release of either package lets the declaration be written by name.
 - **Three copies of the world model tool.** This one, the language repository's, and the
   publisher's; drift between them is invisible. Revisit trigger: two `CHANGELOG.md`s differ,
   or a fourth workspace wants the same tool - then publish it as an npm or git package.
