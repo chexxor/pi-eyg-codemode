@@ -4,7 +4,7 @@ type: entity
 owner: delegate
 status: current
 verified_at: 2026-12-09
-verify: "node bin/agent/persona-coverage.mjs --gap --before 2026-11-30 | grep -q 'never performed: AppendFile' && node bin/agent/persona-coverage.mjs --persona 2026-11-30-delegator | grep -q 'AppendFile' && grep -q 'eyg_subagent' personas/2026-11-30-delegator/persona.md && grep -q 'extern' personas/2026-11-30-delegator/persona.md && node --test test/persona-tally.test.mjs > /dev/null && grep -q 'subagent_calls' personas/pass-records.json && node bin/agent/persona-coverage.mjs --gap | grep -q 'effects performed: 16 of 23'"
+verify: "node bin/agent/persona-coverage.mjs --gap --before 2026-11-30 | grep -q 'never performed: AppendFile' && node bin/agent/persona-coverage.mjs --persona 2026-11-30-delegator | grep -q 'AppendFile' && grep -q 'eyg_subagent' personas/2026-11-30-delegator/persona.md && grep -q 'extern' personas/2026-11-30-delegator/persona.md && node --test test/persona-tally.test.mjs > /dev/null && grep -q 'subagent_calls' personas/pass-records.json && node bin/agent/persona-coverage.mjs --gap | grep -q 'effects performed: 21 of 23'"
 confidence: high
 sources: [bin/agent/persona-coverage.mjs, bin/agent/persona-run.mjs, personas/pass-records.json, personas/2026-11-30-delegator/persona.md, extensions/eyg-codemode.ts, lib/render-helpers.mjs, test/persona-tally.test.mjs, test/render-helpers.test.mjs, notes/pi-codemode-delegator-persona.md, notes/pi-codemode-persona-coverage-residual.md]
 supersedes: null
@@ -32,14 +32,14 @@ so it answers on a fresh clone with no transcript on disk; the transcripts under
   `policies/spawner-effects.eyg`, the roots slice, the call budget - had no persona coverage at all,
   because `bin/agent/persona-run.mjs` gave every persona session exactly the tools `--tools` names
   and its default is `eyg`.
-- **The delegator persona closed the specific gap, and the residual is now seven effects**
-  (`@measured 2026-12-04 by `node bin/agent/persona-coverage.mjs --gap``): effects performed are
-  16 of 23, never performed are `CreateKey`, `Env`, `Exit`, `EYGParse`, `Flip`, `Sign`,
-  `StandardIn`; all 7 actions and both tools are now used, with 8 extern keeps and 6 subagent
-  spawns across the passes. The four unchecked effects (`CreateKey`, `EYGParse`, `Flip`,
-  `Sign`) may be performed under every shipped policy but no persona task has needed them; the
-  three policy-field effects (`Env`, `Exit`, `StandardIn`) are refused or unexercised. The
-  residual and its trigger are `notes/pi-codemode-persona-coverage-residual.md`.
+- **The delegator persona closed the specific gap, and the crypto pass moved the residual to two
+  effects** (`@measured 2026-12-09 by `node bin/agent/persona-coverage.mjs --gap``): effects
+  performed are 21 of 23, never performed are `CreateKey` and `StandardIn`; all 7 actions and both
+  tools are used, with 8 extern keeps and 6 subagent spawns across the passes. The crypto pass -
+  the first under a persona policy - performed `Env`, `Exit`, `EYGParse`, `Flip` and `Sign`; its
+  own policy refuses `CreateKey`, so that effect stays unperformed until a persona's policy allows
+  it and its task needs it. The residual and its trigger are
+  `notes/pi-codemode-persona-coverage-residual.md`.
 - **`--tools` is the whole tool set of a persona session.** `sessionArgv` in
   `bin/agent/persona-run.mjs` joins the list for pi; `personas/2026-11-30-delegator` runs with
   `--tools eyg,eyg_subagent`, and its two passes recorded 3 subagent spawns each and 4 and 3

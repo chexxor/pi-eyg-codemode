@@ -1,0 +1,43 @@
+name: audit
+
+# The trigger AGENTS.md names for CI has fired: a failing check landed unobserved.
+# This workflow runs the same twenty-six rows `bin/agent/audit.sh` prices, on every
+# push and pull request. Nothing here is pushed or published by a session; the
+# workflow only reads the tree and runs the checks (AGENTS.md, "Do not push").
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      # The package carries no build of the language; the audit's rows that run an
+      # EYG program need the CLI on PATH. The official installer writes it to
+      # $HOME/.local/bin (https://eyg.run/guides/install-a-prebuilt-binary), so the
+      # step appends that directory to the runner's PATH for the later steps.
+      - name: Install the EYG CLI (official prebuilt binary)
+        run: |
+          curl -fsSL https://eyg.run/install | bash
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Verify the CLI answers
+        run: |
+          eyg --version
+          eyg eval -c '!int_add(1, 1)'
+
+      # One audit row is `pi --world-model-check`: the tool sees the world model.
+      # The npm package ships the `pi` binary, so a global install puts it on PATH.
+      - name: Install pi
+        run: npm install -g @earendil-works/pi-coding-agent
+
+      - name: Run bin/agent/audit.sh
+        run: bin/agent/audit.sh
