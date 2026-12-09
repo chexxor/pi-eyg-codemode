@@ -4,34 +4,30 @@ type: entity
 owner: delegate
 status: current
 verified_at: 2026-12-09
-verify: "grep -q 'UNVERIFIED: the N-calls duration' docs/world/entities/pi.session-grants.md && grep -q 'grant.used < grant.calls' lib/render-helpers.mjs && grep -q 'tokens\\[0\\] === \"status\"' extensions/eyg-codemode.ts && grep -q 'no roots addition covers it' lib/render-helpers.mjs && grep -q '/eyg-grant <' guides/tool-reference.md && grep -q 'gap.grant-polish-undecided' docs/world/runbooks/runbook.next-milestone.md"
+verify: "grep -q 'The N-calls duration is proved live' docs/world/entities/pi.session-grants.md && grep -q 'grant.used < grant.calls' lib/render-helpers.mjs && grep -q 'tokens\\[0\\] === \"status\"' extensions/eyg-codemode.ts && grep -q 'no roots addition covers it' lib/render-helpers.mjs && grep -q '/eyg-grant <' guides/tool-reference.md && grep -q 'gap.grant-polish-undecided' docs/world/runbooks/runbook.next-milestone.md"
 confidence: high
 sources: [extensions/eyg-codemode.ts, lib/render-helpers.mjs, test/render-helpers.test.mjs, docs/world/entities/pi.session-grants.md, docs/world/runbooks/runbook.next-milestone.md, notes/pi-codemode-session-grants.md, notes/pi-codemode-ask-last-resort.md, guides/how-to-write-a-policy.md, guides/tool-reference.md]
 supersedes: null
 superseded_by: null
 ---
 
-# Gap: two pieces of grant polish landed; a live proof and a time bound are still owed
+# Gap: three pieces of grant polish landed; a time bound is still owed
 
 The mechanism is recorded and partly measured in `docs/world/entities/pi.session-grants.md`:
 a refusal carries the ask template, the operator answers with `/eyg-grant`, the grant is a session
 entry the branch replays. Four pieces of polish were left out when the milestone that gave a spawner
-control over its child parked them here. Two landed on 2026-11-24 and are recorded below with what
-they cost; two remain open, each with the step that closes it and the cost of that step. `verify`
-goes red when a piece lands or when an open piece stops being open, which is how this record
-retires.
+control over its child parked them here. Three have landed and are recorded below with what they
+cost or proved; one remains open, with the step that closes it and the cost of that step. `verify`
+goes red when the open piece stops being open, which is how this record retires.
 
-**1. The N-call duration has never been run live.** The 2026-11-20 session drove a one-call
-grant and a session grant; "a number of tool calls" is pinned only by the unit test (the assert
-`an N-call grant counts the calls it covered` in `test/render-helpers.test.mjs`, in the test named
-"the grant store"), and `pi.session-grants.md` says so itself:
-`UNVERIFIED: the N-calls duration is pinned by the unit test and was not run live`. First step, and
-its cost: the shape of the run already on record, `pi --mode rpc` over a gitignored scratch project
-with a typed `/eyg-grant agent-roots 2 roots=/tmp`, then three calls at the same refused path -
-calls 1 and 2 expected granted, call 3 expected refused with `grantId: null` - about two minutes of
-wall for the driving, and the record replaces that sentence. Trigger: the next goal turn that
-budgets an RPC driver, since a `pi --print` session cannot answer the dialogs a typed grant still
-asks for when it is not headless.
+**1. Landed: the N-call duration has been run live.** Measured 2026-12-09 in one RPC-driven
+session over a scratch project under `.ai-work` (`node .ai-work/grant-nloop/drive.mjs`, verdict in
+`.ai-work/grant-nloop/report.json`): a typed `/eyg-grant agent-roots 2 roots=/tmp` answered its
+single confirmation dialog, the same program performed on the next two calls under
+`policySource: session grant` with the grant's `used` moving 0 then 1, and the fourth call was
+refused with `grantId: null` and no grant in force. The measurement and the command are on
+`pi.session-grants.md`; the unit test that pinned the shape (`an N-call grant counts the calls it
+covered` in `test/render-helpers.test.mjs`) is no longer the only proof.
 
 **2. Nothing bounds a grant in time.** A grant ends by spend or by revoke:
 `grants.filter((grant) => grant.calls === null || grant.used < grant.calls)`

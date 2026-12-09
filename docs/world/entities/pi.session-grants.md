@@ -96,14 +96,22 @@ operator could do once the task was already done in roots: the alternative first
 `/tmp` file did not exist when the run ended, and a run in a scratch project with no
 `.pi/settings.json` at all was void - no package declared, no `eyg` tool, zero calls.
 
-UNVERIFIED: the N-calls duration is pinned by the unit test and was not run live; a `/tree` jump
-in a real session was not driven, only the replay over the recorded session file. That live proof and
-a time bound on a grant are owed work, carried as
-`docs/world/entities/gap.grant-polish-undecided.md` with a row in
-`docs/world/runbooks/runbook.next-milestone.md`. What landed instead is the operator's view: `/eyg-grant
-status` answers the line `grantStatusLine` builds (`lib/render-helpers.mjs:714`), the same line the
-command's own errors already carried, and every row of `details.refusals` now names the value the
-policy was given rather than pretending it is always a path.
+Measured 2026-12-09 in one RPC-driven session over a scratch project under `.ai-work`
+(`node .ai-work/grant-nloop/drive.mjs`, model `strata-server/qwen4-35b-a3b-ud-iq4_xs`, verdict in
+`.ai-work/grant-nloop/report.json`): the program writing `/tmp/eyg-grant-nprobe.txt` came back
+refused on the first call (`policySource: project settings`, `grantId: null`, one refusal row);
+the operator typed `/eyg-grant agent-roots 2 roots=/tmp` and answered the single confirmation
+dialog, and the notice named the grant for 2 tool calls with `roots + /tmp`; the same program
+performed on the next two calls (`policySource: session grant`, roots `<project>,/tmp`,
+`grantId: gmxggddpa`, the grant's `used` moving 0 then 1, the file existing after each); and the
+same program on the fourth call was refused again with `grantId: null`, no grant in force and the
+file absent. The N-calls duration is proved live. Still not driven: a `/tree` jump in a real
+session, only the replay over the recorded session file; and a time bound on a grant stays owed
+work, carried as piece 2 of `docs/world/entities/gap.grant-polish-undecided.md` with its own
+trigger. What landed instead is the operator's view: `/eyg-grant status` answers the line
+`grantStatusLine` builds (`lib/render-helpers.mjs:714`), the same line the command's own errors
+already carried, and every row of `details.refusals` now names the value the policy was given
+rather than pretending it is always a path.
 
 ## Not this
 
@@ -117,4 +125,7 @@ prompts, seven dialogs answered by the driver; verdict in `.ai-work/grant-loop/r
 replaying that session file through `grantEvents`/`replayGrants`, and by
 `node --test 'test/*.mjs'`; the 2026-11-23 and 2026-11-24 one-shot sessions by
 `sh .ai-work/ask-alt/drive.sh` over `.ai-work/ask-alt/proj`, whose `parse.mjs` counts the calls, the
-`denied by policy` lines and the write paths, with the verdict in `.ai-work/ask-alt/run.status`.
+`denied by policy` lines and the write paths, with the verdict in `.ai-work/ask-alt/run.status`;
+the 2026-12-09 N-call proof by `node .ai-work/grant-nloop/drive.mjs`, whose verdict in
+`.ai-work/grant-nloop/report.json` carries the four calls' `policySource`, `grantId`, grant spend
+and refusals.
