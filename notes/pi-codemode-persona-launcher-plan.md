@@ -24,7 +24,7 @@ there is nothing to run.
 The second fact bounds every case below: the **policy** half of a persona is decided
 but not implemented. ADR-007 (`docs/world/decisions/ADR-007-cascading-policy-composition.md`,
 commits `302aafc`/`d3daeaa`) names `personas/<name>/policy.eyg` as a slot between the
-spawner and the project key, but `policySlots` in `lib/render-helpers.mjs:690` takes
+spawner and the project key, but `policySlots` in `lib/render-helpers.mjs:721` took
 exactly five arguments (`grant, spawner, project, env, packageDefault`) and no persona
 slot exists, and no `personas/<name>/` directory holds a `policy.eyg` today
 (`ls personas/2026-11-30-delegator personas/2026-12-04-crypto`, 2026-12-08: each
@@ -116,7 +116,7 @@ path. A spawner holding a persona in memory passes it with no file anywhere.
 
 **The policy half could be carried literally, mechanically, but the design says no to
 the persona slot.** Mechanically nothing blocks it: the tool already writes scratch
-files per call (`program.eyg`, `entry.eyg`, `extensions/eyg-codemode.ts:501-508`),
+files per call (`program.eyg`, `entry.eyg`, `extensions/eyg-codemode.ts:534-541`),
 the entry imports the policy by whatever path it is handed, the spawn is argv with no
 shell so quoting cannot be a hazard, and the pre-run `eyg check` type-checks a
 written blob the same as a module in place. Three grounded reasons not to:

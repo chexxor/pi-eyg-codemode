@@ -3,7 +3,7 @@ id: host.refuses-symlink-paths
 type: entity
 owner: delegate
 status: current
-verified_at: 2026-12-07
+verified_at: 2026-12-08
 verify: "t=$(mktemp -d) && trap 'rm -rf $t' EXIT && r=$t/r && o=$t/o && mkdir -p $r $o && printf outside > $o/target && ln -s $o/target $r/link && ln -s $o/written $r/wlink && node bin/agent/refusal-probe.mjs --roots $r --program test/fixtures/symlink-read-probe.eyg 2>&1 | grep -q 'symbolic link' && node bin/agent/refusal-probe.mjs --roots $r --program test/fixtures/symlink-write-probe.eyg 2>&1 | grep -q 'symbolic link' && test ! -e $o/written && node --test test/symlink-narrowing.test.mjs 2>&1 | grep -q 'fail 0'"
 confidence: high
 sources: [host/guard.eyg, lib/symlink-scan.mjs, lib/render-helpers.mjs, bin/agent/refusal-probe.mjs, test/symlink-narrowing.test.mjs, notes/link-narrowing.md]

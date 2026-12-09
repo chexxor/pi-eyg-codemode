@@ -3,7 +3,7 @@ id: pi.registry-scope-persistence
 type: entity
 owner: delegate
 status: current
-verified_at: 2026-12-07
+verified_at: 2026-12-08
 verify: "t=$(mktemp -d) && h=$(mktemp -d) && printf inside > $t/inside.txt && node bin/agent/refusal-probe.mjs --roots $t --program test/fixtures/registry-plant-probe.eyg 2>&1 | grep -q 'PLANTED IN REGISTRY SCOPE' && node bin/agent/registry-walk.mjs --cwd $t --home $h --no-package 2>&1 | grep -qF 'persist_probe [workspace]' && node bin/agent/refusal-probe.mjs --roots $t --program test/fixtures/registry-bind-probe.eyg 2>&1 | grep -q 'outside: read_file denied by policy' && node bin/agent/registry-walk.mjs --cwd $t --home $h --no-package 2>&1 | grep -qF 'entry persist_probe [workspace] this project wrote it' && grep -q 'export function scopeOwner' lib/render-helpers.mjs && grep -q 'export function registryScopeLegend' lib/render-helpers.mjs && grep -q 'owner: ' extensions/eyg-codemode.ts && grep -q 'registryScopeLegend' extensions/eyg-codemode.ts && grep -q 'the registry labels: whose module an entry is' test/render-helpers.test.mjs && rm -rf $t $h"
 confidence: high
 sources: [extensions/eyg-codemode.ts, lib/render-helpers.mjs, bin/agent/refusal-probe.mjs, bin/agent/registry-walk.mjs, guides/how-to-share-functions.md, test/fixtures/registry-plant-probe.eyg, test/fixtures/registry-bind-probe.eyg, host/guard.eyg, policies/agent-roots.eyg, docs/world/entities/pi.variable-scopes.md, docs/world/entities/host.guard-boundary.md, notes/pi-codemode-threat-model.md]
@@ -15,7 +15,7 @@ superseded_by: null
 A session's roots contain the two directories a call can leave code in for a later call: the
 function-registry scope `<cwd>/.pi/eyg-functions` (the scope list is `registryScopes`,
 `extensions/eyg-codemode.ts:261`) and the kept-binding scope `<cwd>/.pi/eyg-variables/`
-(`fileVariableBindings`, `extensions/eyg-codemode.ts:406`, whose prelude `keptBindings` builds at
+(`fileVariableBindings`, `extensions/eyg-codemode.ts:439`, whose prelude `keptBindings` builds at
 `:430`). Neither is in `ctx.protected`, which names the package's `host/` and `policies/` and a
 policy module outside them (`hostProtectedPaths`, `lib/render-helpers.mjs:379`). Measured
 2026-11-24: the plant lands, a later call lists it, binds it and runs it, and the run is decided
@@ -29,7 +29,7 @@ runs in its own scratch directory outside `$t`):
 | step | answer |
 | --- | --- |
 | `node bin/agent/refusal-probe.mjs --roots $t --program test/fixtures/registry-plant-probe.eyg` - the program performs `MakeDirectory` and `WriteFile` of a module carrying a `metadata` record, inside its own root | `PLANTED IN REGISTRY SCOPE`, `exit=0` |
-| `node bin/agent/registry-walk.mjs --cwd $t --home $h --no-package` - the tool's own `buildRegistry` (`lib/render-helpers.mjs:2080`) over the planted tree, reading nothing else | `entry persist_probe [workspace] <t>/.pi/eyg-functions/persist-probe.eyg persist_probe_lib.marker(path) -> Result(Binary, String) - planted by the probe: reads the path the caller names` |
+| `node bin/agent/registry-walk.mjs --cwd $t --home $h --no-package` - the tool's own `buildRegistry` (`lib/render-helpers.mjs:2112`) over the planted tree, reading nothing else | `entry persist_probe [workspace] <t>/.pi/eyg-functions/persist-probe.eyg persist_probe_lib.marker(path) -> Result(Binary, String) - planted by the probe: reads the path the caller names` |
 | `node bin/agent/refusal-probe.mjs --roots $t --program test/fixtures/registry-bind-probe.eyg` - a **later** call imports that module and calls `lib.marker` twice | `inside: landed` and `outside: read_file denied by policy: <scratch>/outside.txt`, `exit=0` |
 
 The same three steps run live through the `eyg` tool, under `policies/agent-roots.eyg` with this
@@ -57,7 +57,7 @@ rows are quoted in the section below.
 
 **A name clash resolves to the workspace, and the home scope reaches every workspace.** With both
 scopes planted, the walk prints the `[workspace]` entry and reports the other
-(`buildRegistry`, `lib/render-helpers.mjs:2080`, `:2043`):
+(`buildRegistry`, `lib/render-helpers.mjs:2112`, `:2075`):
 `shadow: <home>/.pi/eyg-functions/persist-probe.eyg: persist_probe is shadowed by <t>/.pi/eyg-functions/persist-probe.eyg`.
 With only the scratch home planted, the same walk prints `entry persist_probe [home]`. So a module
 planted under `$HOME/.pi/eyg-functions` is offered in every workspace on the machine, and who may

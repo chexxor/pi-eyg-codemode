@@ -3,7 +3,7 @@ id: gap.dependent-policies-undecided
 type: entity
 owner: delegate
 status: current
-verified_at: 2026-12-07
+verified_at: 2026-12-08
 verify: "test -f notes/pi-codemode-dependent-policies-research.md && grep -q 'Decide the dependency model' notes/pi-codemode-dependent-policies-research.md && ! grep -Rqi 'dependent-polic\\|dependency-rule\\|effect-to-effect' docs/world/decisions/"
 confidence: high
 sources: [notes/pi-codemode-dependent-policies-research.md, guides/how-to-write-a-policy.md, policies/agent-roots.eyg, host/guard.eyg, docs/world/entities/pi.session-grants.md, docs/world/runbooks/runbook.next-milestone.md]

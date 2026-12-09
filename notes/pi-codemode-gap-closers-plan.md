@@ -26,7 +26,7 @@ it: tests pass, doc-checks pass.
 ### S1 — Arbitrary-path write fix (codemode)
 The tool's own documentation (`extensions/eyg-codemode.ts:634`, the tool description)
 promises "absolute paths for the policy that are outside the session's working
-directory" are refused, but `resolveRoots` (`lib/render-helpers.mjs:745`) concatenates
+directory" are refused, but `resolveRoots` (`lib/render-helpers.mjs:777`) concatenates
 the grant, spawner, project and env roots with the cwd without checking that the
 roots are absolute, and a **relative** root is silently resolved against the cwd
 (or, worse, a path that normalizes outside it). The guard's `absolute()` normalizes

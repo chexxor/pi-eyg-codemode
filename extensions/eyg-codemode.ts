@@ -113,6 +113,8 @@ import {
   hostProtectedPaths,
   LANGUAGE_DOCS,
   MAX_CALLS_ENV,
+  PERSONA_ENV,
+  personaDirs,
   bindingLocation,
   bindingOrder,
   effectfulBindingProblem,
@@ -264,6 +266,37 @@ function defaultPolicy(): string | null {
   }
   const policy = join(dir, "policies", "agent-roots.eyg");
   return existsSync(policy) ? policy : null;
+}
+
+/// The policy the `EYG_PERSONA` seam names, or the problem with the value.
+/// The value is a persona name - resolved against this package's `personas/`
+/// directory first and the session's project second - or an absolute path to
+/// a persona directory; the slot reads `policy.eyg` from the first directory
+/// that holds one. A value that cannot be resolved is a refusal, not a
+/// fall-through to a wider slot: the launcher asked for this boundary, and
+/// answering with the project's policy instead would hide that the ask was
+/// never answered (`notes/pi-codemode-persona-launcher-plan.md`).
+function personaPolicy(env: Record<string, string | undefined>, dir: string | null, cwd: string): { policy: string | null; problem: string | null } {
+  const value = env[PERSONA_ENV];
+  if (value === undefined || value.trim() === "") {
+    return { policy: null, problem: null };
+  }
+  const { dirs, problem } = personaDirs({ persona: value, packageDir: dir, cwd });
+  if (problem !== null) {
+    return { policy: null, problem };
+  }
+  const checked: string[] = [];
+  for (const candidate of dirs) {
+    const policyPath = join(candidate, "policy.eyg");
+    checked.push(policyPath);
+    if (existsSync(policyPath)) {
+      return { policy: policyPath, problem: null };
+    }
+  }
+  return {
+    policy: null,
+    problem: `EYG_PERSONA=${value} names no policy module: looked for ${checked.join(", ")}; a persona the launcher named without a policy.eyg is refused rather than skipped, because the slot below it would answer with a boundary nobody asked for`,
+  };
 }
 
 /// The registry scopes, in scope order, first match wins on a name clash.
@@ -778,10 +811,15 @@ export default function (pi: ExtensionAPI) {
             "A wider policy is the operator's to give: /eyg-grant for this session, eyg.policy in the project settings, or EYG_POLICY.",
         );
       }
+      const personaSlot = personaPolicy(process.env, dir, cwd);
+      if (personaSlot.problem !== null) {
+        return refuseToRun(personaSlot.problem);
+      }
       const chosen = resolvePolicy({
         argument: argumentPolicy,
         grant: grants.policy,
         spawner: spawnerPolicy(process.env, chain.depth),
+        persona: personaSlot.policy,
         project: projectPolicy,
         env: process.env.EYG_POLICY ?? null,
         packageDefault: defaultPolicy(),
@@ -886,6 +924,7 @@ export default function (pi: ExtensionAPI) {
         const slots = policySlots({
           grant: grants.policy,
           spawner: spawnerPolicy(process.env, chain.depth),
+          persona: personaSlot.policy,
           project: projectPolicy,
           env: process.env.EYG_POLICY ?? null,
           packageDefault: defaultPolicy(),
@@ -1511,8 +1550,16 @@ export default function (pi: ExtensionAPI) {
             "A wider policy is the operator's to give: /eyg-grant in this session, eyg.policy in the project settings, or EYG_POLICY.",
         );
       }
+      // The persona the launcher of this session named, read the same way the main
+      // call reads it: a value that cannot be resolved refuses the spawn rather than
+      // handing the child a wider boundary nobody asked for.
+      const personaSlot = personaPolicy(process.env, dir, cwd);
+      if (personaSlot.problem !== null) {
+        return refuseToRun(personaSlot.problem);
+      }
       const child = resolvePolicy({
         argument: argumentPolicy,
+        persona: personaSlot.policy,
         project: chain.projectPolicy,
         env: process.env.EYG_POLICY ?? null,
         packageDefault: defaultPolicy(),
@@ -1625,6 +1672,7 @@ export default function (pi: ExtensionAPI) {
         const parent = resolvePolicy({
           grant: chain.grants.policy,
           spawner: spawnerPolicy(process.env, chain.depth),
+          persona: personaSlot.policy,
           project: chain.projectPolicy,
           env: process.env.EYG_POLICY ?? null,
           packageDefault: defaultPolicy(),

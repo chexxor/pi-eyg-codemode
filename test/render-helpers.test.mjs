@@ -16,7 +16,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { surfaceDriftProblems } from "../bin/agent/gen-surface.mjs";
-import { argumentPolicyPath, bindingOrder, budgetRefusal, describeRefusal, entryCheckArguments, entryCheckMisshapeRows, grantStatusLine, configLines, policySlots, rootSlots, externBindings, bindingLocation, builtinErrors, misshapedAskRows, parseFailureRefusal, builtinHintRows, builtinRows, buildRegistry, callBudget, callLines, checkDeclaredEffects, CHILD_TOOL_ALLOWLIST, classifyProbeOutput, COLLAPSED_SOURCE_LINES, childAnswer, childArgv, childCalls, childEnvOverrides, childRefusalRows, childTools, describeGrant, EFFECT_ALLOWLIST_ENV, effectFieldsFor, effectLine, effectsUsed, effectfulBindingProblem, eygCallCount, eygSettings, findMetadata, fieldsOutside, formatDuration, grantEvents, GRANT_ENTRY, GENERATED_MARK, handledEffectLabels, handledEffectRefusal, parseArguments, VARIABLE_ENTRY, isUnder, LANGUAGE_DOCS, libraryAliases, MAX_CALLS_ENV, outsideRoot, prepareCallArguments, shippedPolicyPath, probeArguments, probeProgram, POLICY_FIELDS, referenceLines, refusalHints, replayGrants, replayVariables, resolvePolicy, resolveRoots, rootsAreAbsolute, resultLines, ruleMappingEffects, rootsInside, runnerCandidates, runnerFailureLine, registryScopeLegend, scopeOwner, sessionDepth, spawnerPolicy, spawnerRoots, subagentCallLines, subagentResultRows, suggestGrant, surfaceFileLines, surfaceRows, SURFACE_FILE, eygStringLiteral, topLevelBindings, variableBindingPath, variableDir, variableEvents, variableImportProblems, variableModule, variableName, variablePrelude, VARIABLE_SCOPES, variableRows, variableWriteOutcomes, variableWriteProgram } from "../lib/render-helpers.mjs";
+import { argumentPolicyPath, bindingOrder, budgetRefusal, describeRefusal, entryCheckArguments, entryCheckMisshapeRows, grantStatusLine, configLines, policySlots, personaDirs, PERSONA_ENV, rootSlots, externBindings, bindingLocation, builtinErrors, misshapedAskRows, parseFailureRefusal, builtinHintRows, builtinRows, buildRegistry, callBudget, callLines, checkDeclaredEffects, CHILD_TOOL_ALLOWLIST, classifyProbeOutput, COLLAPSED_SOURCE_LINES, childAnswer, childArgv, childCalls, childEnvOverrides, childRefusalRows, childTools, describeGrant, EFFECT_ALLOWLIST_ENV, effectFieldsFor, effectLine, effectsUsed, effectfulBindingProblem, eygCallCount, eygSettings, findMetadata, fieldsOutside, formatDuration, grantEvents, GRANT_ENTRY, GENERATED_MARK, handledEffectLabels, handledEffectRefusal, parseArguments, VARIABLE_ENTRY, isUnder, LANGUAGE_DOCS, libraryAliases, MAX_CALLS_ENV, outsideRoot, prepareCallArguments, shippedPolicyPath, probeArguments, probeProgram, POLICY_FIELDS, referenceLines, refusalHints, replayGrants, replayVariables, resolvePolicy, resolveRoots, rootsAreAbsolute, resultLines, ruleMappingEffects, rootsInside, runnerCandidates, runnerFailureLine, registryScopeLegend, scopeOwner, sessionDepth, spawnerPolicy, spawnerRoots, subagentCallLines, subagentResultRows, suggestGrant, surfaceFileLines, surfaceRows, SURFACE_FILE, eygStringLiteral, topLevelBindings, variableBindingPath, variableDir, variableEvents, variableImportProblems, variableModule, variableName, variablePrelude, VARIABLE_SCOPES, variableRows, variableWriteOutcomes, variableWriteProgram } from "../lib/render-helpers.mjs";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -481,6 +481,55 @@ test("a subagent: argv, tools, effect fields and the environment it starts with"
   assert.deepEqual(childCalls(undefined), [], "no output is no calls, not a crash");
 
 });
+test("the persona slot: a name resolves against the package's personas first, and the spawner outranks it", () => {
+  // EYG_PERSONA names a persona directory; the slot reads policy.eyg from it.
+  assert.equal(PERSONA_ENV, "EYG_PERSONA", "the seam is one env var, the shape every launcher can reach");
+  assert.deepEqual(personaDirs({}), { dirs: [], problem: null }, "no value names no directory");
+  assert.deepEqual(personaDirs({ persona: "   " }), { dirs: [], problem: null }, "a blank value names no directory");
+  assert.deepEqual(
+    personaDirs({ persona: "2026-12-04-crypto", packageDir: "/pkg", cwd: "/proj" }),
+    { dirs: ["/pkg/personas/2026-12-04-crypto", "/proj/personas/2026-12-04-crypto"], problem: null },
+    "a name resolves against the package's personas directory first and the session's project second",
+  );
+  assert.deepEqual(
+    personaDirs({ persona: "/srv/roles/auditor", packageDir: "/pkg", cwd: "/proj" }),
+    { dirs: ["/srv/roles/auditor"], problem: null },
+    "an absolute value names one directory and nothing else",
+  );
+  assert.deepEqual(
+    personaDirs({ persona: "crypto", packageDir: "/pkg", cwd: "/pkg" }),
+    { dirs: ["/pkg/personas/crypto"], problem: null },
+    "a project that is the package does not list the same directory twice",
+  );
+  assert.equal(personaDirs({ persona: "../outside", packageDir: "/pkg", cwd: "/proj" }).problem !== null, true, "a value with a segment separator is not a name, and the problem says why");
+  assert.equal(personaDirs({ persona: "a/b", packageDir: "/pkg" }).problem !== null, true, "neither is a nested path");
+  assert.deepEqual(personaDirs({ persona: ".", packageDir: "/pkg" }).dirs, [], "and not a dot segment");
+  // The slot sits between the spawner and the project key (ADR-007): replace, not merge.
+  assert.deepEqual(
+    resolvePolicy({ spawner: "/s.eyg", persona: "/pkg/personas/crypto/policy.eyg", project: "/p.eyg", env: "/e.eyg", packageDefault: "/d.eyg" }),
+    choice("/s.eyg", "spawner"),
+    "the spawner of a subagent session outranks the persona: a spawner's word is per-invocation and stays above the stable role",
+  );
+  assert.deepEqual(
+    resolvePolicy({ persona: "/pkg/personas/crypto/policy.eyg", project: "/p.eyg", env: "/e.eyg", packageDefault: "/d.eyg" }),
+    choice("/pkg/personas/crypto/policy.eyg", "persona"),
+    "then the persona's policy, which replaces the project key and the environment rather than merging with them",
+  );
+  assert.deepEqual(
+    resolvePolicy({ grant: "/g.eyg", persona: "/pkg/personas/crypto/policy.eyg", packageDefault: "/d.eyg" }),
+    choice("/g.eyg", "session grant"),
+    "a grant the operator made this session still outranks the persona",
+  );
+  assert.deepEqual(
+    resolvePolicy({ argument: "/pkg/policies/agent-roots.eyg", persona: "/pkg/personas/crypto/policy.eyg", packageDefault: "/d.eyg" }),
+    { policy: "/pkg/personas/crypto/policy.eyg", source: "persona", refusedArgument: "/pkg/policies/agent-roots.eyg" },
+    "and the argument may still only narrow what the persona chose",
+  );
+  const lines = configLines({ policy: "/pkg/personas/crypto/policy.eyg", policySource: "persona", slots: policySlots({ persona: "/pkg/personas/crypto/policy.eyg", packageDefault: "/d.eyg" }), shipped: ["agent-roots", "deny-all", "spawner-effects"], narrowest: "deny-all.eyg" });
+  const slotRow = lines.find((line) => line.includes("policy slots, first that names one wins:"));
+  assert.ok(slotRow.includes("persona (/pkg/personas/crypto/policy.eyg)") && slotRow.includes("project settings (unset)"), "config names the persona slot with what it holds, so a session can see the role that chose its policy");
+});
+
 test("a spawner's slots: depth, roots and call budget, with a grant on top", () => {
   // A grant adds roots on top of what the project and the environment say, and a
   // model may not name the module it is checked against.
@@ -976,7 +1025,7 @@ test("the refusal for a program that handles an effect names the labels and the 
 });
 
 test("action config: the rows that name the runner, the policy slot that chose it and the roots", () => {
-  assert.deepEqual(policySlots({}), [["session grant", null], ["spawner", null], ["project settings", null], ["EYG_POLICY", null], ["package default", null]], "an unset slot is named with null so the answer can print the whole list");
+  assert.deepEqual(policySlots({}), [["session grant", null], ["spawner", null], ["persona", null], ["project settings", null], ["EYG_POLICY", null], ["package default", null]], "an unset slot is named with null so the answer can print the whole list");
   assert.deepEqual(resolvePolicy({ grant: "/grant/pol.eyg", env: "/env/pol.eyg" }), choice("/grant/pol.eyg", "session grant"), "a grant the operator made this session wins over an inherited EYG_POLICY");
   const slots = policySlots({ grant: "/grant/pol.eyg", env: null, packageDefault: "/pkg/policies/agent-roots.eyg" });
   assert.deepEqual(slots[0], ["session grant", "/grant/pol.eyg"], "the slots come back in the order a call reads them, the grant first");
